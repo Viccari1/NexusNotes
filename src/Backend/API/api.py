@@ -128,15 +128,20 @@ def get_anotacao(request, id: int):
 def edit_anotacao(request, payload: FormAnotationSchemaIn):
     title = payload.title
     text = payload.text
+    id = payload.id
 
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    anotacao = Anotacoes.objects.create(title=title, text=text, owner=user)
+    anotacao = Anotacoes.objects.get(owner=user, id=id)
+    if not anotacao:
+        raise HttpError(404, "Anotação não encontrada.")
+    anotacao.title = title
+    anotacao.text = text
     anotacao.clean()
     anotacao.save()
-    return JsonResponse({'message': 'Nota criada com sucesso!'}, status=200)
+    return JsonResponse({'message': 'Nota editada com sucesso!'}, status=200)
 
 @api_router.delete('/anotacoes/delete', auth=auth)
 def delete_anotacoes(request, id: int):

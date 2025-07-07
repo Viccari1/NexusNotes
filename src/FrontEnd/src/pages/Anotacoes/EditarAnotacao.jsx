@@ -30,6 +30,7 @@ const EditarAnotacao = () => {
         setSaving(true);
         try {
             await api.post('/api/anotacoes/edit', {
+                id,
                 title,
                 text,
             });
