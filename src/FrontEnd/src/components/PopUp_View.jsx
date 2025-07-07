@@ -1,0 +1,37 @@
+import React from 'react';
+
+function PopupView({ isOpen, onClose, noteDetails }) {
+    return (
+        <div className={`popup ${isOpen ? 'open' : ''}`}>
+            <div className="popup-content bg-gray-900 text-gray-300 flex flex-col p-6 w-2/3 min-h-min max-w-lg mx-auto rounded-lg shadow-2xl">
+                <h1 className="text-2xl font-extrabold mb-6 text-center text-white">Detalhes da Nota</h1>
+                <div className="flex flex-col space-y-4">
+                    <div className="flex items-center">
+                        <strong className="w-1/3 text-gray-400">Título:</strong>
+                        <span className="w-2/3 text-gray-200">{noteDetails.title}</span>
+                    </div>
+                    <div className="flex items-center">
+                        <strong className="w-1/3 text-gray-400">Conteúdo:</strong>
+                        <span className="w-2/3 text-gray-200">{noteDetails.text}</span>
+                    </div>
+                    <div className="flex items-center">
+                        <strong className="w-1/3 text-gray-400">Criada em:</strong>
+                        <span className="w-2/3 text-gray-200">{noteDetails.create_date}</span>
+                    </div>
+                    <div className="flex items-center">
+                        <strong className="w-1/3 text-gray-400">Atualizada em:</strong>
+                        <span className="w-2/3 text-gray-200">{noteDetails.last_edition_date}</span>
+                    </div>
+                </div>
+                <button
+                    className="mt-6 bg-red-600 text-white px-5 py-3 rounded-lg hover:bg-red-700 transition duration-300"
+                    onClick={onClose}
+                >
+                    Fechar
+                </button>
+            </div>
+        </div>
+    );
+}
+
+export default PopupView;

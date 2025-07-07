@@ -1,0 +1,56 @@
+import Header from './components/Header';
+import Footer from './components/Footer';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Logout from './pages/Logout';
+import Config from './pages/Config';
+
+import Home from './pages/Home';
+import Anotacoes from './pages/Anotacoes/Anotacoes';
+import NovaAnotacao from './pages/Anotacoes/NovaAnotacao';
+import EditarAnotacao from './pages/Anotacoes/EditarAnotacao';
+
+import { useContext } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthContext } from './context/AuthContext';
+
+// import './index.css';
+
+function App() {
+  const { decodedToken } = useContext(AuthContext);
+
+  return (
+      <div className="bg-gray-900 text-gray-300 flex flex-col min-h-screen">
+        <Header />
+        <Router>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            {decodedToken ? (
+              <>
+                <Route path="/logout" element={<Logout />} />
+                {decodedToken.isSuperUser ? (
+                  <>
+                    <Route path="/anotacoes" element={<Anotacoes />} />
+                    <Route path="/anotacoes/nova" element={<NovaAnotacao />} />
+                    <Route path="/anotacoes/:id/editar" element={<EditarAnotacao />} />
+                    <Route path="/diario" element={<Config />} />
+                    <Route path="/catalogo" element={<Config />} />
+                    <Route path="/config" element={<Config />} />
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </>
+            )}
+            <Route path="*" element={<div className='text-center'>Pagina não encontrada!</div>} />
+          </Routes>
+        </Router>
+        <Footer />
+      </div>
+  )
+}
+
+export default App

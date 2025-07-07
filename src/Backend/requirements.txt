@@ -1,0 +1,16 @@
+asgiref
+Django
+django-cors-headers
+gunicorn
+packaging
+pillow
+psycopg2
+PyJWT
+pytz
+sqlparse
+tzdata
+whitenoise
+mysqlclient
+djangorestframework
+djangorestframework-simplejwt
+django-ninja

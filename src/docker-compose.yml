@@ -1,0 +1,35 @@
+version: '3.7'
+services:
+  db:
+    image: mysql:latest
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: nexusnotes
+      MYSQL_USER: user
+      MYSQL_PASSWORD: 123123
+    volumes:
+      - ./DB:/var/lib/mysql
+    restart: always
+  api:
+    build: ./Backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./Backend:/home/django/projeto
+      - ./wait-for-it.sh:/wait-for-it.sh
+    command: sh -c "chmod +x /wait-for-it.sh && /wait-for-it.sh db:3306 && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    depends_on:
+      - db
+  frontend:
+    build:
+      context: ./FrontEnd
+      dockerfile: Dockerfile
+    volumes:
+      - ./FrontEnd:/usr/src/app
+      - /usr/src/app/node_modules
+    depends_on:
+      - api
+    ports:
+      - "5173:5173"
