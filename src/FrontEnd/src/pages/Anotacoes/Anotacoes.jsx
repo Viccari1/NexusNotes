@@ -4,6 +4,7 @@ import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import PopupView from '../../components/PopUp_View'; // Import the Popup component
+import { accessTokenExpired } from '../../utils/accessTokenExpired'; // Import the error handler
 
 const Anotacoes = () => {
     const [anotacoes, setAnotacoes] = useState([]);
@@ -12,9 +13,6 @@ const Anotacoes = () => {
     const [error, setError] = useState('');
     const [selectedAnotacao, setSelectedAnotacao] = useState(null); // State to track the selected annotation
     const [isPopupOpen, setIsPopupOpen] = useState(false); // State to control popup visibility
-    const { decodedToken } = useContext(AuthContext);
-
-    const username = decodedToken.username;
 
     useEffect(() => {
         fetchAnotacoes();
@@ -29,6 +27,7 @@ const Anotacoes = () => {
             setAnotacoes(response.data.anotacoes);
         } catch (err) {
             console.log(err)
+            accessTokenExpired(err);
             setError('Erro ao carregar anotações. Erro: ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
         }
         setLoading(false);

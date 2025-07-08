@@ -10,10 +10,18 @@ function PopupView({ isOpen, onClose, noteDetails }) {
                         <strong className="w-1/3 text-gray-400">Título:</strong>
                         <span className="w-2/3 text-gray-200">{noteDetails.title}</span>
                     </div>
-                    <div className="flex items-center">
-                        <strong className="w-1/3 text-gray-400">Conteúdo:</strong>
-                        <span className="w-2/3 text-gray-200">{noteDetails.text}</span>
-                    </div>
+                    {noteDetails.description ? (
+                        <div className="flex items-center">
+                            <strong className="w-1/3 text-gray-400">Descrição:</strong>
+                            <span className="w-2/3 text-gray-200">{noteDetails.description}</span>
+                        </div>
+                    ) : null}
+                    {noteDetails.text ? (
+                        <div className="flex items-center">
+                            <strong className="w-1/3 text-gray-400">Conteúdo:</strong>
+                            <span className="w-2/3 text-gray-200">{noteDetails.text}</span>
+                        </div>
+                    ) : null}
                     <div className="flex items-center">
                         <strong className="w-1/3 text-gray-400">Criada em:</strong>
                         <span className="w-2/3 text-gray-200">{noteDetails.create_date}</span>

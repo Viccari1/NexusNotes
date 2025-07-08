@@ -4,11 +4,15 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Logout from './pages/Logout';
 import Config from './pages/Config';
-
 import Home from './pages/Home';
+
 import Anotacoes from './pages/Anotacoes/Anotacoes';
 import NovaAnotacao from './pages/Anotacoes/NovaAnotacao';
 import EditarAnotacao from './pages/Anotacoes/EditarAnotacao';
+
+import Tarefas from './pages/Tarefas/Tarefas';
+import NovaTarefa from './pages/Tarefas/NovaTarefa';
+import EditarTarefa from './pages/Tarefas/EditarTarefa';
 
 import { useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
@@ -33,6 +37,11 @@ function App() {
                     <Route path="/anotacoes" element={<Anotacoes />} />
                     <Route path="/anotacoes/nova" element={<NovaAnotacao />} />
                     <Route path="/anotacoes/:id/editar" element={<EditarAnotacao />} />
+
+                    <Route path="/tarefas" element={<Tarefas />} />
+                    <Route path="/tarefas/nova" element={<NovaTarefa />} />
+                    <Route path="/tarefas/:id/editar" element={<EditarTarefa />} />
+                    
                     <Route path="/diario" element={<Config />} />
                     <Route path="/catalogo" element={<Config />} />
                     <Route path="/config" element={<Config />} />

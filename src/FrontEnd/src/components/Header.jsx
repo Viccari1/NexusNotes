@@ -22,8 +22,8 @@ function Header({token}) {
         <div className="container mx-auto flex items-center justify-between p-4">
           <div className="flex items-center space-x-4">
             <a href="/" className="flex items-center space-x-2">
-              <img src={Logo} alt="Logo" className="w-15 h-15" />
-              <h1 className="text-xl font-bold">Apex.IA</h1>
+              <img src={Logo} alt="Logo" className="w-8 h-8" />
+              <h1 className="text-xl font-bold">NexusNotes</h1>
             </a>
           </div>
           <nav className="flex items-center space-x-6">
@@ -46,6 +46,7 @@ function Header({token}) {
                   {decodedToken.isSuperUser ? (
                     <>
                       <a href="/anotacoes" className="block px-4 py-2 hover:bg-gray-600">Anotações</a>
+                      <a href="/tarefas" className="block px-4 py-2 hover:bg-gray-600">Lista de Tarefas</a>
                       <a href="/diario" className="block px-4 py-2 hover:bg-gray-600">Diário</a>
                       <a href="/catalogo" className="block px-4 py-2 hover:bg-gray-600">Problemas e soluções</a>
                       <a href="/config" className="block px-4 py-2 hover:bg-gray-600">Configurações</a>

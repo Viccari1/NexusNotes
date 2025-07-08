@@ -3,6 +3,7 @@ from ninja import Schema
 class UserSchemaIn(Schema):
     username: str
     password: str
+    refresh: str|None = None
 
 class FormUserSchemaOut(Schema):
     message: str
@@ -19,3 +20,9 @@ class FormAnotationSchemaIn(Schema):
     title: str|None
     text: str|None
     id: int|None = None
+
+class FormTaskSchemaIn(Schema):
+    title: str|None = None
+    description: str|None = None
+    id: int|None = None
+    checked: bool|None = None
