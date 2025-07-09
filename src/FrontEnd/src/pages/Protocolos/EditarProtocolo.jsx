@@ -31,10 +31,11 @@ const EditarProtocolo = () => {
         setError('');
         setSaving(true);
         try {
-            await api.put(`/api/protocolos/${id}`, {
+            await api.post(`/api/protocolos/edit`, {
                 title,
                 description,
                 to_do: toDo,
+                id,
             });
             navigate('/protocolos');
         } catch (err) {
