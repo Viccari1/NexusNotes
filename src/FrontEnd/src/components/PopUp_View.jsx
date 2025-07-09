@@ -22,6 +22,13 @@ function PopupView({ isOpen, onClose, noteDetails }) {
                             <span className="w-2/3 text-gray-200">{noteDetails.text}</span>
                         </div>
                     ) : null}
+                    {noteDetails.to_do ? (
+                        <div className="flex items-center">
+                            <strong className="w-1/3 text-gray-400">O que fazer:</strong>
+                            <span className="w-2/3 text-gray-200">{noteDetails.to_do}</span>
+                        </div>
+                    ) : null}
+
                     <div className="flex items-center">
                         <strong className="w-1/3 text-gray-400">Criada em:</strong>
                         <span className="w-2/3 text-gray-200">{noteDetails.create_date}</span>

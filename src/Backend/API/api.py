@@ -1,11 +1,11 @@
 from ninja import Router
-from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn
+from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas
+from .models import Anotacoes, Tarefas, Protocolos
 from .auth import SimpleJWTAuth
 from datetime import timezone, timedelta
 
@@ -176,7 +176,7 @@ def delete_anotacoes(request, id: int):
 
 # endregion Anotações
 
-# region CheckList
+# region Tarefas
 
 @api_router.get('/tarefas/', auth=auth)
 def get_tarefas(request):
@@ -274,3 +274,88 @@ def delete_tarefa(request, id: int):
     return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
 
 # endregion CheckList
+
+# region Protocolos
+
+@api_router.get('/protocolos/', auth=auth)
+def get_protocolos(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    protocolos = Protocolos.objects.filter(owner=user, status='active').values()
+    brazil_timezone = timezone(timedelta(hours=-3))
+
+    for protocolo in protocolos:
+        protocolo['create_date'] = protocolo['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+        protocolo['last_edition_date'] = protocolo['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+    return JsonResponse({'protocolos': list(protocolos)}, status=200)
+
+@api_router.post('/protocolos/create', auth=auth)
+def create_protocolo(request, payload: FormProtocoloSchemaIn):
+    title = payload.title
+    description = payload.description
+    to_do = payload.to_do
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    protocolo = Protocolos.objects.create(title=title, description=description, to_do=to_do, owner=user)
+    protocolo.clean()
+    protocolo.save()
+    return JsonResponse({'message': 'Protocolo criado com sucesso!'}, status=200)
+
+@api_router.get('/protocolos/edit', auth=auth)
+def get_protocolo(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        protocolo = Protocolos.objects.get(owner=user, id=id)
+    except Protocolos.DoesNotExist:
+        raise HttpError(404, "Protocolo não encontrado.")
+
+    return JsonResponse({'protocolo': {
+        'id': protocolo.id,
+        'title': protocolo.title,
+        'to_do': protocolo.to_do,
+        'description': protocolo.description,
+        'create_date': protocolo.create_date,
+        'last_edition_date': protocolo.last_edition_date,
+    }}, status=200)
+
+@api_router.post('/protocolos/edit', auth=auth)
+def edit_protocolo(request, payload: FormProtocoloSchemaIn):
+    title = payload.title
+    description = payload.description
+    to_do = payload.to_do
+    id = payload.id
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    protocolo = Protocolos.objects.get(owner=user, id=id)
+    if not protocolo:
+        raise HttpError(404, "Protocolo não encontrado.")
+    protocolo.title = title
+    protocolo.description = description
+    protocolo.to_do = to_do
+    protocolo.clean()
+    protocolo.save()
+    return JsonResponse({'message': 'Protocolo editado com sucesso!'}, status=200)
+
+@api_router.delete('/protocolos/delete', auth=auth)
+def delete_protocolo(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    protocolo = Protocolos.objects.get(owner=user, id=id)
+    protocolo.status = 'deleted'
+    protocolo.save()
+    return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
+
+# endregion Protocolos

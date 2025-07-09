@@ -48,6 +48,7 @@ function Header({token}) {
                       <a href="/anotacoes" className="block px-4 py-2 hover:bg-gray-600">Anotações</a>
                       <a href="/tarefas" className="block px-4 py-2 hover:bg-gray-600">Lista de Tarefas</a>
                       <a href="/diario" className="block px-4 py-2 hover:bg-gray-600">Diário</a>
+                      <a href="/protocolos" className="block px-4 py-2 hover:bg-gray-600">Protocolos</a>
                       <a href="/catalogo" className="block px-4 py-2 hover:bg-gray-600">Problemas e soluções</a>
                       <a href="/config" className="block px-4 py-2 hover:bg-gray-600">Configurações</a>
                     </>

@@ -52,6 +52,10 @@ class Protocolos(models.Model):
     title = models.CharField(max_length=100)
     description = models.TextField()
     to_do = models.TextField()
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, default='active')  # Default status is 'active'
 
     def __str__(self):
         return self.title

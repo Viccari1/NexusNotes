@@ -26,3 +26,9 @@ class FormTaskSchemaIn(Schema):
     description: str|None = None
     id: int|None = None
     checked: bool|None = None
+
+class FormProtocoloSchemaIn(Schema):
+    title: str|None
+    description: str|None
+    to_do: str|None
+    id: int|None = None

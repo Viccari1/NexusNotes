@@ -14,6 +14,10 @@ import Tarefas from './pages/Tarefas/Tarefas';
 import NovaTarefa from './pages/Tarefas/NovaTarefa';
 import EditarTarefa from './pages/Tarefas/EditarTarefa';
 
+import Protocolos from './pages/Protocolos/Protocolos';
+import NovoProtocolo from './pages/Protocolos/NovoProtocolo';
+import EditarProtocolo from './pages/Protocolos/EditarProtocolo';
+
 import { useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthContext } from './context/AuthContext';
@@ -41,6 +45,10 @@ function App() {
                     <Route path="/tarefas" element={<Tarefas />} />
                     <Route path="/tarefas/nova" element={<NovaTarefa />} />
                     <Route path="/tarefas/:id/editar" element={<EditarTarefa />} />
+
+                    <Route path="/protocolos" element={<Protocolos />} />
+                    <Route path="/protocolos/novo" element={<NovoProtocolo />} />
+                    <Route path="/protocolos/:id/editar" element={<EditarProtocolo />} />
                     
                     <Route path="/diario" element={<Config />} />
                     <Route path="/catalogo" element={<Config />} />
