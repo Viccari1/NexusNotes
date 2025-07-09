@@ -4,6 +4,7 @@ import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import PopupView from '../../components/PopUp_View';
+import Item from '../../components/Itens/Item';
 
 const Tarefas = () => {
     const [tarefas, setTarefas] = useState([]);
@@ -117,66 +118,34 @@ const Tarefas = () => {
                             <li className="text-gray-400 text-center">Nenhuma tarefa encontrada.</li>
                         )}
                         {filteredTarefas.map(tarefa => (
-                            <li
+                            <Item
                                 key={tarefa.id}
-                                className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(tarefa)}
+                                item={tarefa}
+                                onView={handleView}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
+                                showMenuId={showMenuId}
+                                setShowMenuId={setShowMenuId}
                             >
-                                <div className="flex items-center">
+                                <>
                                     <input
                                         type="checkbox"
                                         checked={tarefa.checked || false}
                                         className="mr-4 h-6 w-6 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                        onClick={(e) => handleCheckboxClick(e, tarefa.id)}
+                                        onClick={e => handleCheckboxClick(e, tarefa.id)}
                                     />
                                     <div>
                                         <h3 className={`font-semibold text-lg ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.title}</h3>
                                         <p className={`text-gray-400 text-sm mt-1 ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.description}</p>
                                     </div>
-                                </div>
-                                <div className="relative flex items-center">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowMenuId(showMenuId === tarefa.id ? null : tarefa.id);
-                                        }}
-                                        className="p-2 rounded hover:bg-gray-600 focus:outline-none"
-                                        aria-label="Mais opções"
-                                    >
-                                        <MoreVertical size={20} />
-                                    </button>
-                                    {showMenuId === tarefa.id && (
-                                        <div
-                                            className="absolute right-0 z-10 w-32 bg-gray-800 border border-gray-700 rounded shadow-lg"
-                                            style={{ top: '100%', marginTop: '0.5rem' }}
-                                        >
-                                            <button
-                                                onClick={(e) => {e.stopPropagation();handleEdit(tarefa.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left"
-                                            >
-                                                <Edit2 className="mr-2" size={18} /> Editar
-                                            </button>
-                                            <button
-                                                onClick={(e) => {e.stopPropagation(); handleDelete(tarefa.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left text-red-400"
-                                            >
-                                                <Trash2 className="mr-2" size={18} /> Excluir
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </li>
+                                </>
+                            </Item>
                         ))}
                     </ul>
                 )}
             </div>
             {isPopupOpen && (
-                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedTarefa}>
-                    <div>
-                        <h2>{selectedTarefa?.title}</h2>
-                        <p>{selectedTarefa?.text}</p>
-                    </div>
-                </PopupView>
+                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedTarefa} />
             )}
         </div>
     );

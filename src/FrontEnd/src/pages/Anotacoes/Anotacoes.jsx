@@ -4,6 +4,7 @@ import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import PopupView from '../../components/PopUp_View'; // Import the Popup component
+import Item from '../../components/Itens/Item';
 
 const Anotacoes = () => {
     const [anotacoes, setAnotacoes] = useState([]);
@@ -97,58 +98,26 @@ const Anotacoes = () => {
                             <li className="text-gray-400 text-center">Nenhuma anotação encontrada.</li>
                         )}
                         {filteredAnotacoes.map(anotacao => (
-                            <li
+                            <Item
                                 key={anotacao.id}
-                                className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(anotacao)}
+                                item={anotacao}
+                                onView={handleView}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
+                                showMenuId={showMenuId}
+                                setShowMenuId={setShowMenuId}
                             >
                                 <div>
                                     <h3 className="font-semibold text-lg">{anotacao.title}</h3>
                                     <p className="text-gray-400 text-sm mt-1">{anotacao.text}</p>
                                 </div>
-                                <div className="relative flex items-center">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowMenuId(showMenuId === anotacao.id ? null : anotacao.id);
-                                        }}
-                                        className="p-2 rounded hover:bg-gray-600 focus:outline-none"
-                                        aria-label="Mais opções"
-                                    >
-                                        <MoreVertical size={20} />
-                                    </button>
-                                    {showMenuId === anotacao.id && (
-                                        <div
-                                            className="absolute right-0 z-10 w-32 bg-gray-800 border border-gray-700 rounded shadow-lg"
-                                            style={{ top: '100%', marginTop: '0.5rem' }}
-                                        >
-                                            <button
-                                                onClick={(e) => {e.stopPropagation();handleEdit(anotacao.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left"
-                                            >
-                                                <Edit2 className="mr-2" size={18} /> Editar
-                                            </button>
-                                            <button
-                                                onClick={(e) => {e.stopPropagation(); handleDelete(anotacao.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left text-red-400"
-                                            >
-                                                <Trash2 className="mr-2" size={18} /> Excluir
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </li>
+                            </Item>
                         ))}
                     </ul>
                 )}
             </div>
             {isPopupOpen && (
-                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedAnotacao}>
-                    <div>
-                        <h2>{selectedAnotacao?.title}</h2>
-                        <p>{selectedAnotacao?.text}</p>
-                    </div>
-                </PopupView>
+                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedAnotacao} />
             )}
         </div>
     );

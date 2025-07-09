@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MoreVertical, Edit2, Trash2, Plus } from 'lucide-react';
 import api from '../../utils/api';
 import PopupView from '../../components/PopUp_View';
+import Item from '../../components/Itens/Item';
 
 const Protocolos = () => {
     const [protocolos, setProtocolos] = useState([]);
@@ -96,58 +97,26 @@ const Protocolos = () => {
                             <li className="text-gray-400 text-center">Nenhum protocolo encontrado.</li>
                         )}
                         {filteredProtocolos.map(protocolo => (
-                            <li
+                            <Item
                                 key={protocolo.id}
-                                className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(protocolo)}
+                                item={protocolo}
+                                onView={handleView}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
+                                showMenuId={showMenuId}
+                                setShowMenuId={setShowMenuId}
                             >
                                 <div>
                                     <h3 className="font-semibold text-lg">{protocolo.title}</h3>
                                     <p className="text-gray-400 text-sm mt-1">{protocolo.description}</p>
                                 </div>
-                                <div className="relative flex items-center">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowMenuId(showMenuId === protocolo.id ? null : protocolo.id);
-                                        }}
-                                        className="p-2 rounded hover:bg-gray-600 focus:outline-none"
-                                        aria-label="Mais opções"
-                                    >
-                                        <MoreVertical size={20} />
-                                    </button>
-                                    {showMenuId === protocolo.id && (
-                                        <div
-                                            className="absolute right-0 z-10 w-32 bg-gray-800 border border-gray-700 rounded shadow-lg"
-                                            style={{ top: '100%', marginTop: '0.5rem' }}
-                                        >
-                                            <button
-                                                onClick={(e) => {e.stopPropagation();handleEdit(protocolo.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left"
-                                            >
-                                                <Edit2 className="mr-2" size={18} /> Editar
-                                            </button>
-                                            <button
-                                                onClick={(e) => {e.stopPropagation(); handleDelete(protocolo.id)}}
-                                                className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left text-red-400"
-                                            >
-                                                <Trash2 className="mr-2" size={18} /> Excluir
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </li>
+                            </Item>
                         ))}
                     </ul>
                 )}
             </div>
             {isPopupOpen && (
-                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedProtocolo}>
-                    <div>
-                        <h2>{selectedProtocolo?.caso}</h2>
-                        <p>{selectedProtocolo?.descricao}</p>
-                    </div>
-                </PopupView>
+                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedProtocolo} />
             )}
         </div>
     );
