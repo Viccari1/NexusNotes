@@ -10,8 +10,9 @@ const Anotacoes = () => {
     const [loading, setLoading] = useState(true);
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
-    const [selectedAnotacao, setSelectedAnotacao] = useState(null); // State to track the selected annotation
-    const [isPopupOpen, setIsPopupOpen] = useState(false); // State to control popup visibility
+    const [selectedAnotacao, setSelectedAnotacao] = useState(null);
+    const [isPopupOpen, setIsPopupOpen] = useState(false);
+    const [search, setSearch] = useState(''); // Campo de pesquisa
 
     useEffect(() => {
         fetchAnotacoes();
@@ -22,7 +23,6 @@ const Anotacoes = () => {
         setError('');
         try {
             const response = await api.get('/api/anotacoes/');
-            console.log('Anotações recebidas:', response.data.anotacoes);
             setAnotacoes(response.data.anotacoes);
         } catch (err) {
             setError('Erro ao carregar anotações. Erro: ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
@@ -51,15 +51,20 @@ const Anotacoes = () => {
     };
 
     const handleView = (anotacao) => {
-        console.log('Viewing annotation:', anotacao);
-        setSelectedAnotacao(anotacao); // Set the selected annotation
-        setIsPopupOpen(true); // Open the popup
+        setSelectedAnotacao(anotacao);
+        setIsPopupOpen(true);
     };
 
     const closePopup = () => {
-        setIsPopupOpen(false); // Close the popup
-        setSelectedAnotacao(null); // Clear the selected annotation
+        setIsPopupOpen(false);
+        setSelectedAnotacao(null);
     };
+
+    // Filtra as anotações pelo campo de pesquisa
+    const filteredAnotacoes = anotacoes.filter(anotacao =>
+        anotacao.title.toLowerCase().includes(search.toLowerCase()) ||
+        anotacao.text.toLowerCase().includes(search.toLowerCase())
+    );
 
     return (
         <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24">
@@ -73,19 +78,29 @@ const Anotacoes = () => {
                         <Plus size={20} /> Nova Anotação
                     </button>
                 </div>
+                {/* Campo de pesquisa */}
+                <div className="mb-6">
+                    <input
+                        type="text"
+                        placeholder="Pesquisar anotações..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="w-full px-4 py-2 rounded bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 {loading ? (
                     <p>Carregando...</p>
                 ) : (
                     <ul className="space-y-4">
-                        {anotacoes.length === 0 && (
+                        {filteredAnotacoes.length === 0 && (
                             <li className="text-gray-400 text-center">Nenhuma anotação encontrada.</li>
                         )}
-                        {anotacoes.map(anotacao => (
+                        {filteredAnotacoes.map(anotacao => (
                             <li
                                 key={anotacao.id}
                                 className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(anotacao)} // Open popup on click
+                                onClick={() => handleView(anotacao)}
                             >
                                 <div>
                                     <h3 className="font-semibold text-lg">{anotacao.title}</h3>
@@ -94,7 +109,7 @@ const Anotacoes = () => {
                                 <div className="relative flex items-center">
                                     <button
                                         onClick={(e) => {
-                                            e.stopPropagation(); // Prevent triggering the popup
+                                            e.stopPropagation();
                                             setShowMenuId(showMenuId === anotacao.id ? null : anotacao.id);
                                         }}
                                         className="p-2 rounded hover:bg-gray-600 focus:outline-none"

@@ -3,15 +3,16 @@ import { MoreVertical, Edit2, Trash2, Plus } from 'lucide-react';
 import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import PopupView from '../../components/PopUp_View'; // Import the Popup component
+import PopupView from '../../components/PopUp_View';
 
 const Tarefas = () => {
     const [tarefas, setTarefas] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
-    const [selectedTarefa, setSelectedTarefa] = useState(null); // State to track the selected task
-    const [isPopupOpen, setIsPopupOpen] = useState(false); // State to control popup visibility
+    const [selectedTarefa, setSelectedTarefa] = useState(null);
+    const [isPopupOpen, setIsPopupOpen] = useState(false);
+    const [search, setSearch] = useState(''); // Campo de pesquisa
 
     useEffect(() => {
         fetchTarefas();
@@ -22,7 +23,6 @@ const Tarefas = () => {
         setError('');
         try {
             const response = await api.get('/api/tarefas/');
-            console.log('Tarefas recebidas:', response.data.tarefas);
             setTarefas(response.data.tarefas);
         } catch (err) {
             setError('Erro ao carregar tarefas.' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
@@ -51,23 +51,17 @@ const Tarefas = () => {
     };
 
     const handleCheckboxClick = async (e, tarefaId) => {
-        e.stopPropagation(); // Prevent triggering the popup when clicking the checkbox
-
+        e.stopPropagation();
         const updatedChecked = e.target.checked;
-
-        // Update the state immediately for a smoother experience
         setTarefas(prevTarefas =>
             prevTarefas.map(tarefa =>
                 tarefa.id === tarefaId ? { ...tarefa, checked: updatedChecked } : tarefa
             )
         );
-
         try {
             await api.post('/api/tarefas/check', { id: tarefaId, checked: updatedChecked });
         } catch (err) {
-            console.error('Erro ao marcar tarefa como concluída:', err);
             setError('Erro ao marcar tarefa como concluída.');
-            // Revert the state if the request fails
             setTarefas(prevTarefas =>
                 prevTarefas.map(tarefa =>
                     tarefa.id === tarefaId ? { ...tarefa, checked: !updatedChecked } : tarefa
@@ -77,15 +71,20 @@ const Tarefas = () => {
     };
 
     const handleView = (tarefa) => {
-        console.log('Viewing task:', tarefa);
-        setSelectedTarefa(tarefa); // Set the selected task
-        setIsPopupOpen(true); // Open the popup
+        setSelectedTarefa(tarefa);
+        setIsPopupOpen(true);
     };
 
     const closePopup = () => {
-        setIsPopupOpen(false); // Close the popup
-        setSelectedTarefa(null); // Clear the selected task
+        setIsPopupOpen(false);
+        setSelectedTarefa(null);
     };
+
+    // Filtra as tarefas pelo campo de pesquisa
+    const filteredTarefas = tarefas.filter(tarefa =>
+        tarefa.title.toLowerCase().includes(search.toLowerCase()) ||
+        (tarefa.description || '').toLowerCase().includes(search.toLowerCase())
+    );
 
     return (
         <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24">
@@ -99,26 +98,36 @@ const Tarefas = () => {
                         <Plus size={20} /> Nova Tarefa
                     </button>
                 </div>
+                {/* Campo de pesquisa */}
+                <div className="mb-6">
+                    <input
+                        type="text"
+                        placeholder="Pesquisar tarefas..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="w-full px-4 py-2 rounded bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 {loading ? (
                     <p>Carregando...</p>
                 ) : (
                     <ul className="space-y-4">
-                        {tarefas.length === 0 && (
+                        {filteredTarefas.length === 0 && (
                             <li className="text-gray-400 text-center">Nenhuma tarefa encontrada.</li>
                         )}
-                        {tarefas.map(tarefa => (
+                        {filteredTarefas.map(tarefa => (
                             <li
                                 key={tarefa.id}
                                 className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(tarefa)} // Open popup on click
+                                onClick={() => handleView(tarefa)}
                             >
                                 <div className="flex items-center">
                                     <input
                                         type="checkbox"
                                         checked={tarefa.checked || false}
                                         className="mr-4 h-6 w-6 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                        onClick={(e) => handleCheckboxClick(e, tarefa.id)} // Prevent triggering the popup
+                                        onClick={(e) => handleCheckboxClick(e, tarefa.id)}
                                     />
                                     <div>
                                         <h3 className={`font-semibold text-lg ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.title}</h3>
@@ -128,7 +137,7 @@ const Tarefas = () => {
                                 <div className="relative flex items-center">
                                     <button
                                         onClick={(e) => {
-                                            e.stopPropagation(); // Prevent triggering the popup
+                                            e.stopPropagation();
                                             setShowMenuId(showMenuId === tarefa.id ? null : tarefa.id);
                                         }}
                                         className="p-2 rounded hover:bg-gray-600 focus:outline-none"

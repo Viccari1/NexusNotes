@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { MoreVertical, Edit2, Trash2, Plus } from 'lucide-react';
 import api from '../../utils/api';
-import PopupView from '../../components/PopUp_View'; // Import the Popup component
+import PopupView from '../../components/PopUp_View';
 
 const Protocolos = () => {
     const [protocolos, setProtocolos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
-    const [selectedProtocolo, setSelectedProtocolo] = useState(null); // State to track the selected protocol
-    const [isPopupOpen, setIsPopupOpen] = useState(false); // State to control popup visibility
+    const [selectedProtocolo, setSelectedProtocolo] = useState(null);
+    const [isPopupOpen, setIsPopupOpen] = useState(false);
+    const [search, setSearch] = useState(''); // Campo de pesquisa
 
     useEffect(() => {
         fetchProtocolos();
@@ -20,7 +21,6 @@ const Protocolos = () => {
         setError('');
         try {
             const response = await api.get('/api/protocolos/');
-            console.log('Protocolos recebidos:', response.data.protocolos);
             setProtocolos(response.data.protocolos);
         } catch (err) {
             setError('Erro ao carregar protocolos.' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
@@ -49,15 +49,21 @@ const Protocolos = () => {
     };
 
     const handleView = (protocolo) => {
-        console.log('Viewing protocol:', protocolo);
-        setSelectedProtocolo(protocolo); // Set the selected protocol
-        setIsPopupOpen(true); // Open the popup
+        setSelectedProtocolo(protocolo);
+        setIsPopupOpen(true);
     };
 
     const closePopup = () => {
-        setIsPopupOpen(false); // Close the popup
-        setSelectedProtocolo(null); // Clear the selected protocol
+        setIsPopupOpen(false);
+        setSelectedProtocolo(null);
     };
+
+    // Filtra os protocolos pelo campo de pesquisa
+    const filteredProtocolos = protocolos.filter(protocolo =>
+        (protocolo.title && protocolo.title.toLowerCase().includes(search.toLowerCase())) ||
+        (protocolo.description && protocolo.description.toLowerCase().includes(search.toLowerCase())) ||
+        (protocolo.to_do && protocolo.to_do.toLowerCase().includes(search.toLowerCase()))
+    );
 
     return (
         <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24">
@@ -71,19 +77,29 @@ const Protocolos = () => {
                         <Plus size={20} /> Novo Protocolo
                     </button>
                 </div>
+                {/* Campo de pesquisa */}
+                <div className="mb-6">
+                    <input
+                        type="text"
+                        placeholder="Pesquisar protocolos..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="w-full px-4 py-2 rounded bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 {loading ? (
                     <p>Carregando...</p>
                 ) : (
                     <ul className="space-y-4">
-                        {protocolos.length === 0 && (
+                        {filteredProtocolos.length === 0 && (
                             <li className="text-gray-400 text-center">Nenhum protocolo encontrado.</li>
                         )}
-                        {protocolos.map(protocolo => (
+                        {filteredProtocolos.map(protocolo => (
                             <li
                                 key={protocolo.id}
                                 className="bg-gray-700 rounded p-4 flex justify-between items-center shadow cursor-pointer"
-                                onClick={() => handleView(protocolo)} // Open popup on click
+                                onClick={() => handleView(protocolo)}
                             >
                                 <div>
                                     <h3 className="font-semibold text-lg">{protocolo.title}</h3>
@@ -92,7 +108,7 @@ const Protocolos = () => {
                                 <div className="relative flex items-center">
                                     <button
                                         onClick={(e) => {
-                                            e.stopPropagation(); // Prevent triggering the popup
+                                            e.stopPropagation();
                                             setShowMenuId(showMenuId === protocolo.id ? null : protocolo.id);
                                         }}
                                         className="p-2 rounded hover:bg-gray-600 focus:outline-none"
