@@ -1,8 +1,8 @@
 from ninja import Schema 
 
 class UserSchemaIn(Schema):
-    username: str
-    password: str
+    username: str| None = None
+    password: str| None = None
     refresh: str|None = None
 
 class FormUserSchemaOut(Schema):

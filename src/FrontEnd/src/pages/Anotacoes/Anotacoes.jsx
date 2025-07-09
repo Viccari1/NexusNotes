@@ -4,7 +4,6 @@ import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import PopupView from '../../components/PopUp_View'; // Import the Popup component
-import { accessTokenExpired } from '../../utils/accessTokenExpired'; // Import the error handler
 
 const Anotacoes = () => {
     const [anotacoes, setAnotacoes] = useState([]);
@@ -26,8 +25,6 @@ const Anotacoes = () => {
             console.log('Anotações recebidas:', response.data.anotacoes);
             setAnotacoes(response.data.anotacoes);
         } catch (err) {
-            console.log(err)
-            accessTokenExpired(err);
             setError('Erro ao carregar anotações. Erro: ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
         }
         setLoading(false);

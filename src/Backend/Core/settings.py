@@ -61,7 +61,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),  # padrão é 5 minutos
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),  # padrão é 5 minutos
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),     # padrão é 1 dia
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': True,

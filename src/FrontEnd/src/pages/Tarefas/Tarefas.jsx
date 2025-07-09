@@ -4,7 +4,6 @@ import api from '../../utils/api';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import PopupView from '../../components/PopUp_View'; // Import the Popup component
-import { accessTokenExpired } from '../../utils/accessTokenExpired'; // Import the error handler
 
 const Tarefas = () => {
     const [tarefas, setTarefas] = useState([]);
@@ -26,9 +25,7 @@ const Tarefas = () => {
             console.log('Tarefas recebidas:', response.data.tarefas);
             setTarefas(response.data.tarefas);
         } catch (err) {
-            console.log(err);
-            accessTokenExpired(err);
-            setError('Erro ao carregar tarefas. Erro: ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
+            setError('Erro ao carregar tarefas.' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
         }
         setLoading(false);
     };
