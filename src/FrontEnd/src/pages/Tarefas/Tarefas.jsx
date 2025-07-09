@@ -146,15 +146,18 @@ const Tarefas = () => {
                                         <MoreVertical size={20} />
                                     </button>
                                     {showMenuId === tarefa.id && (
-                                        <div className="absolute right-0 mt-2 w-32 bg-gray-800 border border-gray-700 rounded shadow-lg z-10">
+                                        <div
+                                            className="absolute right-0 z-10 w-32 bg-gray-800 border border-gray-700 rounded shadow-lg"
+                                            style={{ top: '100%', marginTop: '0.5rem' }}
+                                        >
                                             <button
-                                                onClick={() => handleEdit(tarefa.id)}
+                                                onClick={(e) => {e.stopPropagation();handleEdit(tarefa.id)}}
                                                 className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left"
                                             >
                                                 <Edit2 className="mr-2" size={18} /> Editar
                                             </button>
                                             <button
-                                                onClick={() => handleDelete(tarefa.id)}
+                                                onClick={(e) => {e.stopPropagation(); handleDelete(tarefa.id)}}
                                                 className="flex items-center w-full px-4 py-2 text-sm hover:bg-gray-700 text-left text-red-400"
                                             >
                                                 <Trash2 className="mr-2" size={18} /> Excluir
