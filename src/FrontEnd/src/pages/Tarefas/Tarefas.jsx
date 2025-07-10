@@ -131,7 +131,7 @@ const Tarefas = () => {
                                     <input
                                         type="checkbox"
                                         checked={tarefa.checked || false}
-                                        className="mr-4 h-6 w-6 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                        className="mr-4 w-10 h-10 min-w-[2.25rem] min-h-[2.25rem] accent-blue-600"
                                         onClick={e => handleCheckboxClick(e, tarefa.id)}
                                     />
                                     <div>

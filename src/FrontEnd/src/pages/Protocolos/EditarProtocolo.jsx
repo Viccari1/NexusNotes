@@ -22,7 +22,7 @@ const EditarProtocolo = () => {
             setDescription(response.data.protocolo.description || '');
             setToDo(response.data.protocolo.to_do || '');
         } catch (err) {
-            setError('Erro ao carregar protocolo.' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
+            setError('Erro ao carregar protocolo. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
         }
     };
 

@@ -20,7 +20,7 @@ const EditarAnotacao = () => {
             setTitle(response.data.anotacoes.title || '');
             setText(response.data.anotacoes.text || '');
         } catch (err) {
-            setError('Erro ao receber anotação.');
+            setError('Erro ao carregar anotação. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }
 

@@ -20,7 +20,7 @@ const EditarTarefa = () => {
             setTitle(response.data.tarefa.title || '');
             setDescription(response.data.tarefa.description || '');
         } catch (err) {
-            setError('Erro ao receber tarefa. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
+            setError('Erro ao carregar tarefa. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }
 
