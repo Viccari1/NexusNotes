@@ -30,6 +30,7 @@ import EditarSolucao from './pages/Solucoes/EditarSolucao';
 import { useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthContext } from './context/AuthContext';
+import Diario from './pages/Diario';
 
 // import './index.css';
 
@@ -68,7 +69,7 @@ function App() {
                     <Route path="/catalogo/solucao/novo/problema/:id" element={<NovaSolucao />} />
                     <Route path="/catalogo/solucao/:id/editar" element={<EditarSolucao />} />
 
-                    <Route path="/diario" element={<Config />} />
+                    <Route path="/diario" element={<Diario />} />
                     <Route path="/catalogo" element={<Config />} />
                     <Route path="/config" element={<Config />} />
                   </>

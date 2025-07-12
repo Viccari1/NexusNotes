@@ -13,6 +13,14 @@ class Anotacoes(models.Model):
 
     def __str__(self):
         return self.title
+
+class DiarioPaginas(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    title = models.CharField(max_length=100)
+    text = models.TextField()
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
+    page = models.IntegerField(auto_created=True)  # Default diary ID is 0
     
 class Tarefas(models.Model):
     title = models.CharField(max_length=100)

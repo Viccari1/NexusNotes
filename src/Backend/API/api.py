@@ -1,11 +1,11 @@
 from ninja import Router
-from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn
+from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn, FormDiarioPaginaSchemaIn
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas
 from .auth import SimpleJWTAuth
 from .utils import brazil_timezone
 
@@ -638,3 +638,87 @@ def delete_solucao(request, id: int):
     return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
 
 # endregion Soluções
+
+# region Diario
+
+@api_router.get('/diario/', auth=auth)
+def get_diario_paginas(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    paginas = DiarioPaginas.objects.filter(user=user).order_by('page').values()
+    for pagina in paginas:
+        pagina['create_date'] = pagina['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+        pagina['last_edition_date'] = pagina['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+    return JsonResponse({'paginas': list(paginas)}, status=200)
+
+@api_router.post('/diario/save', auth=auth)
+def create_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    for p in payload.pages:
+        pagina, created = DiarioPaginas.objects.get_or_create(user=user, page=p.page)
+        pagina.title = p.title
+        pagina.text = p.text
+        pagina.page = p.page
+        pagina.clean()
+        pagina.save()
+
+    return JsonResponse({'message': 'Diário salvo com sucesso!'}, status=200)
+
+@api_router.get('/diario/edit', auth=auth)
+def get_diario_pagina(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        pagina = DiarioPaginas.objects.get(user=user, id=id)
+    except DiarioPaginas.DoesNotExist:
+        raise HttpError(404, "Página não encontrada.")
+
+    return JsonResponse({'pagina': {
+        'id': pagina.id,
+        'title': pagina.title,
+        'text': pagina.text,
+        'page': pagina.page,
+        'create_date': pagina.create_date,
+        'last_edition_date': pagina.last_edition_date,
+    }}, status=200)
+
+@api_router.post('/diario/edit', auth=auth)
+def edit_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        pagina = DiarioPaginas.objects.get(user=user, id=payload.id)
+    except DiarioPaginas.DoesNotExist:
+        raise HttpError(404, "Página não encontrada.")
+
+    pagina.title = payload.title
+    pagina.text = payload.text
+    pagina.page = payload.page
+    pagina.clean()
+    pagina.save()
+    return JsonResponse({'message': 'Página editada com sucesso!'}, status=200)
+
+@api_router.delete('/diario/delete', auth=auth)
+def delete_diario_pagina(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        pagina = DiarioPaginas.objects.get(user=user, id=id)
+    except DiarioPaginas.DoesNotExist:
+        raise HttpError(404, "Página não encontrada.")
+
+    pagina.delete()
+    return JsonResponse({'message': 'Página deletada com sucesso!'}, status=200)
+
+# endregion Diario

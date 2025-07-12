@@ -38,3 +38,12 @@ class FormProblemaSchemaIn(Schema):
     description: str|None
     image: bytes|None = None
     id: int|None = None
+
+class DiarioPaginaSchema(Schema):
+    title: str|None = None
+    text: str|None = None
+    page: int|None = None
+    id: int|None = None
+
+class FormDiarioPaginaSchemaIn(Schema):
+    pages: list[DiarioPaginaSchema]
