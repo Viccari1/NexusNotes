@@ -5,7 +5,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina
 from .auth import SimpleJWTAuth
 from .utils import brazil_timezone
 
@@ -90,6 +90,17 @@ def refresh_token(request, payload: UserSchemaIn):
 
     access_token = str(token.access_token)
     return JsonResponse({'access': access_token}, status=200)
+
+@api_router.get('tabs/', auth=auth)
+def get_tabs(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    groups = user.groups.all()
+    tabs = Pagina.objects.filter(groups__in=groups).distinct().values('name', 'route', 'is_header')
+
+    return JsonResponse({'tabs': list(tabs)}, status=200)
 
 # endregion Authentication
 

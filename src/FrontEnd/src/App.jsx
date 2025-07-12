@@ -3,90 +3,106 @@ import Footer from './components/Footer';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Logout from './pages/Logout';
-import Config from './pages/Config';
 import Home from './pages/Home';
 
+import { useContext, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthContext } from './context/AuthContext';
+
+// Componentes das páginas
 import Anotacoes from './pages/Anotacoes/Anotacoes';
 import NovaAnotacao from './pages/Anotacoes/NovaAnotacao';
 import EditarAnotacao from './pages/Anotacoes/EditarAnotacao';
-
 import Tarefas from './pages/Tarefas/Tarefas';
 import NovaTarefa from './pages/Tarefas/NovaTarefa';
 import EditarTarefa from './pages/Tarefas/EditarTarefa';
-
 import Protocolos from './pages/Protocolos/Protocolos';
 import NovoProtocolo from './pages/Protocolos/NovoProtocolo';
 import EditarProtocolo from './pages/Protocolos/EditarProtocolo';
-
 import Catalogo from './pages/Catalogo';
 import CatalogoDetalhes from './pages/CatalogoDetalhes';
-
 import NovoProblema from './pages/Problemas/NovoProblema';
 import EditarProblema from './pages/Problemas/EditarProblema';
-
 import NovaSolucao from './pages/Solucoes/NovaSolucao';
 import EditarSolucao from './pages/Solucoes/EditarSolucao';
-
-import { useContext } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { AuthContext } from './context/AuthContext';
 import Diario from './pages/Diario';
+import Config from './pages/Config';
 
-// import './index.css';
+// Mapeamento dos componentes para rotas dinâmicas
+const routeComponents = {
+  '/anotacoes': Anotacoes,
+  '/anotacoes/nova': NovaAnotacao,
+  '/anotacoes/:id/editar': EditarAnotacao,
+  '/tarefas': Tarefas,
+  '/tarefas/nova': NovaTarefa,
+  '/tarefas/:id/editar': EditarTarefa,
+  '/protocolos': Protocolos,
+  '/protocolos/novo': NovoProtocolo,
+  '/protocolos/:id/editar': EditarProtocolo,
+  '/catalogo': Catalogo,
+  '/catalogo/detalhes/:id': CatalogoDetalhes,
+  '/catalogo/problema/novo': NovoProblema,
+  '/catalogo/problema/:id/editar': EditarProblema,
+  '/catalogo/solucao/nova/problema/:id': NovaSolucao,
+  '/catalogo/solucao/:id/editar': EditarSolucao,
+  '/diario': Diario,
+  '/config': Config
+};
 
-function App() {
+function PrivateRoute({ children }) {
   const { decodedToken } = useContext(AuthContext);
-
-  return (
-      <div className="bg-gray-900 text-gray-300 flex flex-col min-h-screen">
-        <Header />
-        <Router>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            {decodedToken ? (
-              <>
-                <Route path="/logout" element={<Logout />} />
-                {decodedToken.isSuperUser ? (
-                  <>
-                    <Route path="/anotacoes" element={<Anotacoes />} />
-                    <Route path="/anotacoes/nova" element={<NovaAnotacao />} />
-                    <Route path="/anotacoes/:id/editar" element={<EditarAnotacao />} />
-
-                    <Route path="/tarefas" element={<Tarefas />} />
-                    <Route path="/tarefas/nova" element={<NovaTarefa />} />
-                    <Route path="/tarefas/:id/editar" element={<EditarTarefa />} />
-
-                    <Route path="/protocolos" element={<Protocolos />} />
-                    <Route path="/protocolos/novo" element={<NovoProtocolo />} />
-                    <Route path="/protocolos/:id/editar" element={<EditarProtocolo />} />
-                    
-                    <Route path="/catalogo" element={<Catalogo />} />
-                    <Route path="/catalogo/detalhes/:id" element={<CatalogoDetalhes />} />
-
-                    <Route path="/catalogo/problema/novo" element={<NovoProblema />} />
-                    <Route path="/catalogo/problema/:id/editar" element={<EditarProblema />} />  
-                    
-                    <Route path="/catalogo/solucao/novo/problema/:id" element={<NovaSolucao />} />
-                    <Route path="/catalogo/solucao/:id/editar" element={<EditarSolucao />} />
-
-                    <Route path="/diario" element={<Diario />} />
-                    <Route path="/catalogo" element={<Config />} />
-                    <Route path="/config" element={<Config />} />
-                  </>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-              </>
-            )}
-            <Route path="*" element={<div className='text-center'>Pagina não encontrada!</div>} />
-          </Routes>
-        </Router>
-        <Footer />
-      </div>
-  )
+  return decodedToken ? children : <Navigate to="/login" />;
 }
 
-export default App
+function App() {
+  const { tabs } = useContext(AuthContext);
+
+  // useEffect(() => {
+  //   console.log('Tabs do usuário:', tabs);
+  //   if (!tabs) {
+  //     console.error('Tabs não carregadas corretamente no AuthContext');
+  //   }
+  //   else {
+  //     console.log('Tabs carregadas:', tabs);
+  //   }
+  // }, [tabs]);
+
+  return (
+    <Router>
+      <div className="bg-gray-900 text-gray-300 flex flex-col min-h-screen">
+        <Header />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/logout" element={
+            <PrivateRoute>
+              <Logout />
+            </PrivateRoute>
+          } />
+          {/* Rotas dinâmicas baseadas nas tabs do usuário */}
+          {(tabs || []).map(tab => {
+            // console.log(tab);
+            const Component = routeComponents[tab.route];
+            if (!Component) return null;
+            return (
+              <Route
+                key={tab.name}
+                path={tab.route}
+                element={
+                  <PrivateRoute>
+                    <Component />
+                  </PrivateRoute>
+                }
+              />
+            );
+          })}
+          <Route path="*" element={<div className='text-center'>Pagina não encontrada!</div>} />
+        </Routes>
+        <Footer />
+      </div>
+    </Router>
+  );
+}
+
+export default App;

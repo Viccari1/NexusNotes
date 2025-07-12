@@ -1,7 +1,17 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 
 # Create your models here.
+
+class Pagina(models.Model):
+    name = models.CharField(max_length=100)
+    route = models.CharField(max_length=255)
+    groups = models.ManyToManyField(Group, related_name='paginas')
+    is_header = models.BooleanField(default=False)  # Indicates if this page is a header
+
+
+    def __str__(self):
+        return self.name
 
 class Anotacoes(models.Model):
     title = models.CharField(max_length=100)
