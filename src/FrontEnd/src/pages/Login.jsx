@@ -37,7 +37,7 @@ const Login = () => {
             alert('Login successful!');
             window.location.pathname = '/';
         } catch (err) {
-            if (err.response.status === 401) {
+            if (err.response.status === 400) {
                 setError('Nome de usuário ou senha incorretos');
             } else {
                 setError('Algo deu errado. Tente novamente mais tarde. ' + err.request.statusText);
