@@ -1,13 +1,13 @@
 from ninja import Router
-from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn
+from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens
 from .auth import SimpleJWTAuth
-from datetime import timezone, timedelta
+from .utils import brazil_timezone
 
 api_router = Router()
 auth = SimpleJWTAuth()
@@ -102,8 +102,6 @@ def get_anotacoes(request):
         raise HttpError(401, "Usuário não autenticado.")
 
     anotacoes = Anotacoes.objects.filter(owner=user, status='active').values()
-    # Adjust timezone to Brazil (UTC-3)
-    brazil_timezone = timezone(timedelta(hours=-3))
 
     for anotacao in anotacoes:
         anotacao['create_date'] = anotacao['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
@@ -185,7 +183,6 @@ def get_tarefas(request):
         raise HttpError(401, "Usuário não autenticado.")
 
     tarefas = Tarefas.objects.filter(owner=user, status='active').values()
-    brazil_timezone = timezone(timedelta(hours=-3))
 
     for tarefa in tarefas:
         tarefa['create_date'] = tarefa['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
@@ -284,7 +281,6 @@ def get_protocolos(request):
         raise HttpError(401, "Usuário não autenticado.")
 
     protocolos = Protocolos.objects.filter(owner=user, status='active').values()
-    brazil_timezone = timezone(timedelta(hours=-3))
 
     for protocolo in protocolos:
         protocolo['create_date'] = protocolo['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
@@ -359,3 +355,122 @@ def delete_protocolo(request, id: int):
     return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
 
 # endregion Protocolos
+
+# region Catalogo
+
+@api_router.get('/catalogo/', auth=auth)
+def get_catalogo(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    problemas_qs = Problemas.objects.filter()
+    problemas = []
+    for problema in problemas_qs:
+        problemas.append({
+            'id': problema.id,
+            'title': problema.title,
+            'description': problema.description,
+            'image': problema.image.image.url if problema.image.image else None,
+            'create_date': problema.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'last_edition_date': problema.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+        })
+    return JsonResponse({'catalogo': problemas}, status=200)
+
+# endregion Catalogo
+
+# region Problemas
+
+@api_router.post('/catalogo/problemas/create', auth=auth)
+def create_problema(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    title = request.POST.get('title')
+    description = request.POST.get('description')
+    image = request.FILES.get('image')
+
+    imagem = Imagens.objects.create(image=image, owner=user) if image else None
+
+    problema = Problemas.objects.create(
+        title=title,
+        description=description,
+        owner=user,
+        image=imagem
+    )
+    problema.clean()
+    problema.save()
+    return JsonResponse({'message': 'Problema criado com sucesso!'}, status=200)
+
+@api_router.get('catalogo/problemas/edit', auth=auth)
+def get_problema(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        problema = Problemas.objects.get(owner=user, id=id)
+    except Problemas.DoesNotExist:
+        raise HttpError(404, "Problema não encontrado.")
+
+    return JsonResponse({'problema': {
+        'id': problema.id,
+        'title': problema.title,
+        'description': problema.description,
+        'create_date': problema.create_date,
+        'last_edition_date': problema.last_edition_date,
+        'image': problema.image.image.url if problema.image.image else None,
+    }}, status=200)
+
+@api_router.post('catalogo/problemas/edit', auth=auth)
+def edit_problema(request):
+    id = request.POST.get('id')
+    title = request.POST.get('title')
+    description = request.POST.get('description')
+    image = request.FILES.get('image')
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        problema = Problemas.objects.get(owner=user, id=id)
+    except Problemas.DoesNotExist:
+        raise HttpError(404, "Problema não encontrado.")
+
+    problema.title = title
+    problema.description = description
+
+    if image:
+        if problema.image:
+            imagem = Imagens.objects.get(id=problema.image.id)
+        else:
+            imagem = Imagens()
+        imagem.image = image
+        imagem.save()
+        problema.image = imagem
+
+    problema.clean()
+    problema.save()
+    return JsonResponse({'message': 'Problema editado com sucesso!'}, status=200)
+
+@api_router.delete('catalogo/problemas/delete', auth=auth)
+def delete_problema(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        problema = Problemas.objects.get(owner=user, id=id)
+    except Problemas.DoesNotExist:
+        raise HttpError(404, "Problema não encontrado.")
+
+    problema.status = 'deleted'
+    imagem = Imagens.objects.get(id=problema.image.id) if problema.image else None
+    if imagem:
+        imagem.status = 'deleted'
+    return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
+
+# endregion Problemas
+

@@ -32,3 +32,9 @@ class FormProtocoloSchemaIn(Schema):
     description: str|None
     to_do: str|None
     id: int|None = None
+
+class FormProblemaSchemaIn(Schema):
+    title: str|None
+    description: str|None
+    image: bytes|None = None
+    id: int|None = None

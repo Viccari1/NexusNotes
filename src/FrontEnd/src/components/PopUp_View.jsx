@@ -6,6 +6,19 @@ function PopupView({ isOpen, onClose, noteDetails }) {
             <div className="popup-content bg-gray-900 text-gray-300 flex flex-col p-6 w-2/3 min-h-min max-w-lg mx-auto rounded-lg shadow-2xl">
                 <h1 className="text-2xl font-extrabold mb-6 text-center text-white">Detalhes da Nota</h1>
                 <div className="flex flex-col space-y-4">
+                    {noteDetails.image && (
+                        <img
+                            src={
+                                (() => {
+                                    const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, '');
+                                    const imagePath = noteDetails.image.startsWith('/') ? noteDetails.image : `/${noteDetails.image}`;
+                                    return `${baseUrl}${imagePath}`;
+                                })()
+                            }
+                            alt={noteDetails.title}
+                            className="w-full h-1/2 object-cover m-auto rounded mb-4 bg-gray-700"
+                        />
+                    )}
                     {noteDetails.title && (
                         <div className="flex items-center">
                             <strong className="w-1/3 text-gray-400">Título:</strong>

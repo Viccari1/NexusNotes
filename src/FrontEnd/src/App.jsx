@@ -18,6 +18,14 @@ import Protocolos from './pages/Protocolos/Protocolos';
 import NovoProtocolo from './pages/Protocolos/NovoProtocolo';
 import EditarProtocolo from './pages/Protocolos/EditarProtocolo';
 
+import Catalogo from './pages/Catalogo';
+
+import NovoProblema from './pages/Problemas/NovoProblema';
+import EditarProblema from './pages/Problemas/EditarProblema';
+
+import NovaSolucao from './pages/Solucoes/NovaSolucao';
+import EditarSolucao from './pages/Solucoes/EditarSolucao';
+
 import { useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthContext } from './context/AuthContext';
@@ -50,6 +58,14 @@ function App() {
                     <Route path="/protocolos/novo" element={<NovoProtocolo />} />
                     <Route path="/protocolos/:id/editar" element={<EditarProtocolo />} />
                     
+                    <Route path="/catalogo" element={<Catalogo />} />
+
+                    <Route path="/catalogo/problema/novo" element={<NovoProblema />} />
+                    <Route path="/catalogo/problema/:id/editar" element={<EditarProblema />} />  
+                    
+                    <Route path="/catalogo/solucao/novo" element={<NovaSolucao />} />
+                    <Route path="/catalogo/solucao/:id/editar" element={<EditarSolucao />} />
+
                     <Route path="/diario" element={<Config />} />
                     <Route path="/catalogo" element={<Config />} />
                     <Route path="/config" element={<Config />} />

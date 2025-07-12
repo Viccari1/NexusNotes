@@ -25,14 +25,23 @@ class Tarefas(models.Model):
 
     def __str__(self):
         return self.title
+    
+class Imagens(models.Model):
+    image = models.ImageField(upload_to='images/', null=True, blank=True)  # Allows for optional image uploads
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"Image {self.id} by {self.owner.username}" 
 
 class Problemas(models.Model):
     title = models.CharField(max_length=100)
     description = models.TextField()
     create_date = models.DateTimeField(auto_now_add=True)
-    last_edition_date = models.DateTimeField()
+    last_edition_date = models.DateTimeField(auto_now=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
-    image = models.ImageField()
+    image = models.ForeignKey(Imagens, on_delete=models.CASCADE, null=True, blank=True, unique=True)  # Allows for optional image uploads
+    status = models.CharField(max_length=20, default='active')  # Default status is 'active'
 
     def __str__(self):
         return self.title
@@ -40,8 +49,12 @@ class Problemas(models.Model):
 class Solucoes(models.Model):
     title = models.CharField(max_length=100)
     description = models.TextField()
+    create_date = models.DateTimeField(auto_now_add=True)
+    last_edition_date = models.DateTimeField(auto_now=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, default='active')  # Default status
     problem = models.ForeignKey(Problemas, on_delete=models.CASCADE)
-    image = models.ImageField()
+    image = models.ForeignKey(Imagens, on_delete=models.CASCADE, null=True, blank=True, unique=True)  # Allows for optional image uploads
     link_document = models.CharField(max_length=300)
     link_video = models.CharField(max_length=300)
 
