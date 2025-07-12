@@ -19,6 +19,7 @@ import NovoProtocolo from './pages/Protocolos/NovoProtocolo';
 import EditarProtocolo from './pages/Protocolos/EditarProtocolo';
 
 import Catalogo from './pages/Catalogo';
+import CatalogoDetalhes from './pages/CatalogoDetalhes';
 
 import NovoProblema from './pages/Problemas/NovoProblema';
 import EditarProblema from './pages/Problemas/EditarProblema';
@@ -59,11 +60,12 @@ function App() {
                     <Route path="/protocolos/:id/editar" element={<EditarProtocolo />} />
                     
                     <Route path="/catalogo" element={<Catalogo />} />
+                    <Route path="/catalogo/detalhes/:id" element={<CatalogoDetalhes />} />
 
                     <Route path="/catalogo/problema/novo" element={<NovoProblema />} />
                     <Route path="/catalogo/problema/:id/editar" element={<EditarProblema />} />  
                     
-                    <Route path="/catalogo/solucao/novo" element={<NovaSolucao />} />
+                    <Route path="/catalogo/solucao/novo/problema/:id" element={<NovaSolucao />} />
                     <Route path="/catalogo/solucao/:id/editar" element={<EditarSolucao />} />
 
                     <Route path="/diario" element={<Config />} />

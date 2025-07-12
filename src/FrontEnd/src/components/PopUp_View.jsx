@@ -37,6 +37,12 @@ function PopupView({ isOpen, onClose, noteDetails }) {
                             <span className="w-2/3 text-gray-200">{noteDetails.text}</span>
                         </div>
                     )}
+                    {noteDetails.problema_id && (
+                        <div className="flex items-center">
+                            <strong className="w-1/3 text-gray-400">ID do problema:</strong>
+                            <span className="w-2/3 text-gray-200">{noteDetails.problema_id}</span>
+                        </div>
+                    )}
                     {noteDetails.to_do && (
                         <div className="flex items-center">
                             <strong className="w-1/3 text-gray-400">O que fazer:</strong>

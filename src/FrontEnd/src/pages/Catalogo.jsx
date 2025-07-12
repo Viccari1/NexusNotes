@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, MoreVertical, Edit2, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import api from '../utils/api';
-import PopupView from '../components/PopUp_View';
 import Card from '../components/Itens/Card';
 
 const Catalogo = () => {
@@ -9,8 +8,6 @@ const Catalogo = () => {
     const [loading, setLoading] = useState(true);
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
-    const [selectedProblema, setSelectedProblema] = useState(null);
-    const [isPopupOpen, setIsPopupOpen] = useState(false);
 
     useEffect(() => {
         fetchProblemas();
@@ -47,22 +44,7 @@ const Catalogo = () => {
     };
 
     const handleView = (problema) => {
-        // Monta a URL completa da imagem (garante uma barra entre base e caminho)
-        let imagemUrl = '/placeholder.png';
-        if (problema.image) {
-            // Remove barra final da base se existir
-            const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, '');
-            // Garante que o caminho da imagem começa com /
-            const imagePath = problema.image.startsWith('/') ? problema.image : `/${problema.image}`;
-            imagemUrl = `${baseUrl}${imagePath}`;
-        }
-        setSelectedProblema({ ...problema, imagemUrl });
-        setIsPopupOpen(true);
-    };
-
-    const closePopup = () => {
-        setIsPopupOpen(false);
-        setSelectedProblema(null);
+        window.location.href = `/catalogo/detalhes/${problema.id}`;
     };
 
     return (
@@ -86,7 +68,7 @@ const Catalogo = () => {
                             <div className="text-gray-400 text-center col-span-2">Nenhum problema encontrado.</div>
                         )}
                         {problemas.map(problema => {
-                            let imagemUrl = 'https://placehold.co/600x400?text=Erro+sem+imagem';
+                            let imagemUrl = 'https://placehold.co/600x400?text=Problema+sem+imagem';
                             if (problema.image) {
                                 const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, '');
                                 const imagePath = problema.image.startsWith('/') ? problema.image : `/${problema.image}`;
@@ -109,19 +91,6 @@ const Catalogo = () => {
                     </div>
                 )}
             </div>
-            {isPopupOpen && (
-                <PopupView isOpen={isPopupOpen} onClose={closePopup} noteDetails={selectedProblema}>
-                    <div>
-                        <img
-                            src={selectedProblema?.imagemUrl || '/placeholder.png'}
-                            alt={selectedProblema?.title}
-                            className="w-full h-64 object-cover rounded mb-4 bg-gray-700"
-                        />
-                        <h2 className="text-xl font-bold mb-2">{selectedProblema?.title}</h2>
-                        <p className="text-gray-300">{selectedProblema?.description}</p>
-                    </div>
-                </PopupView>
-            )}
         </div>
     );
 };

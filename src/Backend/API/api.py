@@ -364,14 +364,14 @@ def get_catalogo(request):
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    problemas_qs = Problemas.objects.filter()
+    problemas_qs = Problemas.objects.filter(status='active')
     problemas = []
     for problema in problemas_qs:
         problemas.append({
             'id': problema.id,
             'title': problema.title,
             'description': problema.description,
-            'image': problema.image.image.url if problema.image.image else None,
+            'image': problema.image.image.url if problema.image else None,
             'create_date': problema.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
             'last_edition_date': problema.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
         })
@@ -380,6 +380,26 @@ def get_catalogo(request):
 # endregion Catalogo
 
 # region Problemas
+
+@api_router.get('/catalogo/problemas/problema', auth=auth)
+def get_problemas(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    problema = Problemas.objects.get(owner=user, status='active', id=id)
+    
+    if not problema:
+        raise HttpError(404, "Problema não encontrado.")
+    
+    return JsonResponse({
+        'id': problema.id,
+        'title': problema.title,
+        'description': problema.description,
+        'image': problema.image.image.url if problema.image and problema.image.image else None,
+        'create_date': problema.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+        'last_edition_date': problema.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+    }, status=200)
 
 @api_router.post('/catalogo/problemas/create', auth=auth)
 def create_problema(request):
@@ -467,10 +487,154 @@ def delete_problema(request, id: int):
         raise HttpError(404, "Problema não encontrado.")
 
     problema.status = 'deleted'
-    imagem = Imagens.objects.get(id=problema.image.id) if problema.image else None
-    if imagem:
-        imagem.status = 'deleted'
+
+    problema.clean()
+    problema.save()
+
     return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
 
 # endregion Problemas
 
+# region Soluções
+
+@api_router.get('/catalogo/solucoes/', auth=auth)
+def get_solucoes_by_problema(request, problema_id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    solucoes_qs = Solucoes.objects.filter(problem=problema_id, status='active')
+    solucoes = []
+    for solucao in solucoes_qs:
+        solucoes.append({
+            'id': solucao.id,
+            'title': solucao.title,
+            'description': solucao.description,
+            'problema_id': solucao.problem.id,
+            'create_date': solucao.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'last_edition_date': solucao.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'image': solucao.image.image.url if solucao.image and solucao.image.image else None,
+        })
+    return JsonResponse({'solucoes': solucoes}, status=200)
+
+@api_router.post('/catalogo/solucoes/create', auth=auth)
+def create_solucao(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    title = request.POST.get('title')
+    description = request.POST.get('description')
+    problema_id = request.POST.get('problem')
+    image = request.FILES.get('image')
+    document = request.POST.get('link_document')
+    video = request.POST.get('link_video')
+
+    try:
+        problema = Problemas.objects.get(id=problema_id)
+    except Problemas.DoesNotExist:
+        raise HttpError(404, "Problema relacionado não encontrado.")
+
+    imagem = Imagens.objects.create(image=image, owner=user) if image else None
+
+    solucao = Solucoes.objects.create(
+        title=title,
+        description=description,
+        owner=user,
+        problem=problema,
+        image=imagem,
+        link_document=document,
+        link_video=video
+    )
+    solucao.clean()
+    solucao.save()
+    return JsonResponse({'message': 'Solução criada com sucesso!'}, status=200)
+
+@api_router.get('/catalogo/solucoes/edit', auth=auth)
+def get_solucao(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        solucao = Solucoes.objects.get(owner=user, id=id)
+
+    except Solucoes.DoesNotExist:
+        raise HttpError(404, "Solução não encontrada.")
+
+    return JsonResponse({'solucao': {
+        'id': solucao.id,
+        'title': solucao.title,
+        'description': solucao.description,
+        'problema': {
+            'id': solucao.problem.id,
+            'title': solucao.problem.title,
+        } if solucao.problem else None,
+        'create_date': solucao.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+        'last_edition_date': solucao.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+        'image': solucao.image.image.url if solucao.image and solucao.image.image else None,
+        'link_document': solucao.link_document,
+        'link_video': solucao.link_video,
+    }}, status=200)
+
+@api_router.post('/catalogo/solucoes/edit', auth=auth)
+def edit_solucao(request):
+    id = request.POST.get('id')
+    title = request.POST.get('title')
+    description = request.POST.get('description')
+    problema_id = request.POST.get('problema_id')
+    image = request.FILES.get('image')
+    document = request.POST.get('link_document')
+    video = request.POST.get('link_video')
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        solucao = Solucoes.objects.get(owner=user, id=id)
+    except Solucoes.DoesNotExist:
+        raise HttpError(404, "Solução não encontrada.")
+
+    solucao.title = title
+    solucao.description = description
+    solucao.link_document = document
+    solucao.link_video = video
+
+    if problema_id:
+        try:
+            problema = Problemas.objects.get(id=problema_id)
+            solucao.problema = problema
+        except Problemas.DoesNotExist:
+            raise HttpError(404, "Problema relacionado não encontrado.")
+
+    if image:
+        if solucao.image:
+            imagem = Imagens.objects.get(id=solucao.image.id)
+        else:
+            imagem = Imagens()
+        imagem.image = image
+        imagem.save()
+        solucao.image = imagem
+
+    solucao.clean()
+    solucao.save()
+    return JsonResponse({'message': 'Solução editada com sucesso!'}, status=200)
+
+@api_router.delete('/catalogo/solucoes/delete', auth=auth)
+def delete_solucao(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        solucao = Solucoes.objects.get(owner=user, id=id)
+    except Solucoes.DoesNotExist:
+        raise HttpError(404, "Solução não encontrada.")
+
+    solucao.status = 'deleted'
+
+    solucao.save()
+    return JsonResponse({'message': 'Deletado com sucesso!'}, status=200)
+
+# endregion Soluções
