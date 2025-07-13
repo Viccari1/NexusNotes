@@ -7,13 +7,24 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         self.stdout.write("Populando tabelas...")
 
-        self.populate_groups()
         self.populate_tabs()
 
         self.stdout.write(self.style.SUCCESS('Tabela Paginas populadas com suceso!'))
 
     def populate_tabs(self):
         from API.models import Pagina
+        from django.contrib.auth.models import Group
+
+        # Get all required groups
+        anotacoes = Group.objects.get_or_create(name='Anotacoes')
+        tarefas = Group.objects.get_or_create(name='Tarefas')
+        protocolos = Group.objects.get_or_create(name='Protocolos')
+        catalogo = Group.objects.get_or_create(name='Catalogo')
+        diario = Group.objects.get_or_create(name='Diario')
+        administracao = Group.objects.get_or_create(name='Administrador')
+
+        # Always include 'Administrador' group
+        admin_group = administracao[0]
 
         paginas = [
             {"name": "Anotações", "route": "/anotacoes", "is_header": True, "group": anotacoes[0]},
@@ -39,15 +50,5 @@ class Command(BaseCommand):
                 name=pagina["name"],
                 route=pagina["route"],
                 is_header=pagina["is_header"],
-                groups=[pagina["group"]]
+                groups=[pagina["group"], admin_group]
             )
-    
-    def populate_groups(self):
-        from django.contrib.auth.models import Group
-
-        Group.objects.get_or_create(name='Anotacoes')  # Ensure a default group exists
-        Group.objects.get_or_create(name='Tarefas')  # Ensure a default group exists
-        Group.objects.get_or_create(name='Protocolos')  # Ensure a default group exists
-        Group.objects.get_or_create(name='Catalogo')  # Ensure a default group exists
-        Group.objects.get_or_create(name='Diario')  # Ensure a default group exists
-        Group.objects.get_or_create(name='Administrador')  # Ensure a default group exists
