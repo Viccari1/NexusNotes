@@ -398,7 +398,7 @@ def get_problemas(request, id: int):
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    problema = Problemas.objects.get(owner=user, status='active', id=id)
+    problema = Problemas.objects.get(status='active', id=id)
     
     if not problema:
         raise HttpError(404, "Problema não encontrado.")
@@ -733,3 +733,4 @@ def delete_diario_pagina(request, id: int):
     return JsonResponse({'message': 'Página deletada com sucesso!'}, status=200)
 
 # endregion Diario
+

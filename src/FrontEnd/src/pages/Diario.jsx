@@ -100,7 +100,7 @@ const Diario = () => {
     };
 
     return (
-        <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24">
+        <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24 pb-24">
             <div className="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-xl">
                 <h2 className="text-2xl font-bold mb-6">Diário</h2>
                 {loading ? (

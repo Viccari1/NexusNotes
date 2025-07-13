@@ -37,11 +37,11 @@ function Header({token}) {
               </button>
               {isDropdownOpen ? (
                 !decodedToken ? (
-                  <div className="absolute right-0 mt-2 w-48 bg-gray-700 text-gray-300 rounded shadow-lg">
+                  <div className="absolute right-0 mt-2 w-48 bg-gray-700 text-gray-300 rounded shadow-lg z-50">
                     <a href="/login" className="block px-4 py-2 hover:bg-gray-600">Login</a>
                   </div>
                 ) : (
-                  <div className="absolute right-0 mt-2 w-48 bg-gray-700 text-gray-300 rounded shadow-lg">
+                  <div className="absolute right-0 mt-2 w-48 bg-gray-700 text-gray-300 rounded shadow-lg z-50">
                     {tabs && tabs
                       .filter(tab => tab.is_header)
                       .sort((a, b) => a.name.localeCompare(b.name))
