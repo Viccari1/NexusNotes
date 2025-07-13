@@ -28,6 +28,11 @@ const EditarSolucao = () => {
             setLinkDocument(response.data.solucao.link_document || '');
             setLinkVideo(response.data.solucao.link_video || '');
         } catch (err) {
+            if (err.response.status === 404) {
+                alert('Solução não encontrada, ou você não é dono dessa solução.');
+                navigate('/catalogo/detalhes/' + id);
+                return;
+            }
             setError('Erro ao carregar solução. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }

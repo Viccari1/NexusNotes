@@ -20,6 +20,11 @@ const EditarAnotacao = () => {
             setTitle(response.data.anotacoes.title || '');
             setText(response.data.anotacoes.text || '');
         } catch (err) {
+            if (err.response.status === 404) {
+                alert('Anotação não encontrada, ou você não é dono dessa anotação.');
+                navigate('/anotacoes');
+                return;
+            }
             setError('Erro ao carregar anotação. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }

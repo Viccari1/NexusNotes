@@ -60,7 +60,7 @@ const ListSolucoes = ({ problema_id }) => {
             <h2 className="text-xl font-bold mb-4 text-white">Soluções para o problema</h2>
             <button
                 className="bg-blue-600 text-white px-4 py-2 rounded mb-4 hover:bg-blue-700 transition"
-                onClick={() => window.location.href = `/catalogo/solucao/novo/problema/${problema_id}`}
+                onClick={() => window.location.href = `/catalogo/solucao/nova/problema/${problema_id}`}
             >
                 Criar Solução
             </button>

@@ -22,6 +22,12 @@ const EditarProtocolo = () => {
             setDescription(response.data.protocolo.description || '');
             setToDo(response.data.protocolo.to_do || '');
         } catch (err) {
+            if (err.response.status === 404) {
+                alert('Protocolo não encontrado, ou você não é dono desse protocolo.');
+                navigate('/protocolos');
+                return;
+            }
+
             setError('Erro ao carregar protocolo. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
         }
     };

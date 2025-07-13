@@ -20,6 +20,11 @@ const EditarTarefa = () => {
             setTitle(response.data.tarefa.title || '');
             setDescription(response.data.tarefa.description || '');
         } catch (err) {
+            if (err.response.status === 404) {
+                alert('Tarefa não encontrada, ou você não é dono dessa tarefa.');
+                navigate('/tarefas');
+                return;
+            }
             setError('Erro ao carregar tarefa. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }

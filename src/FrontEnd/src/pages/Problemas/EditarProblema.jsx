@@ -21,6 +21,11 @@ const EditarProblema = () => {
             setDescription(response.data.problema.description || '');
             setImage(null); // You may want to set the image preview here if available
         } catch (err) {
+            if (err.response.status === 404) {
+                alert('Problema não encontrado, ou você não é dono desse problema.');
+                navigate('/catalogo');
+                return;
+            }
             setError('Erro ao carregar problema. ' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : err.message));
         }
     }
