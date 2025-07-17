@@ -22,6 +22,7 @@ services:
     command: sh -c "chmod +x /wait-for-it.sh && /wait-for-it.sh db:3306 && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     depends_on:
       - db
+    restart: always
   frontend:
     build:
       context: ./FrontEnd
@@ -33,3 +34,4 @@ services:
       - api
     ports:
       - "5173:5173"
+    restart: always
