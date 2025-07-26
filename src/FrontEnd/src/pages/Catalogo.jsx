@@ -1,13 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { Plus } from 'lucide-react';
 import api from '../utils/api';
 import Card from '../components/Itens/Card';
+import { AuthContext } from '../context/AuthContext';
 
 const Catalogo = () => {
     const [problemas, setProblemas] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const { decodedToken } = useContext(AuthContext);
 
     useEffect(() => {
         fetchProblemas();
@@ -47,6 +51,15 @@ const Catalogo = () => {
         window.location.href = `/catalogo/detalhes/${problema.id}`;
     };
 
+    // Função de filtro
+    const filteredProblemas = problemas.filter(problema => {
+        const term = searchTerm.toLowerCase();
+        return (
+            problema.title?.toLowerCase().includes(term) ||
+            problema.description?.toLowerCase().includes(term)
+        );
+    });
+
     return (
         <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24 pb-24">
             <div className="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-2xl">
@@ -59,15 +72,25 @@ const Catalogo = () => {
                         <Plus size={20} /> Novo Problema
                     </button>
                 </div>
+                {/* Campo de pesquisa */}
+                <div className="mb-6">
+                    <input
+                        type="text"
+                        placeholder="Pesquisar por título ou descrição..."
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className="w-full px-4 py-2 rounded bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 {loading ? (
                     <p>Carregando...</p>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        {problemas.length === 0 && (
+                        {filteredProblemas.length === 0 && (
                             <div className="text-gray-400 text-center col-span-2">Nenhum problema encontrado.</div>
                         )}
-                        {problemas.map(problema => {
+                        {filteredProblemas.map(problema => {
                             let imagemUrl = 'https://placehold.co/600x400?text=Problema+sem+imagem';
                             if (problema.image) {
                                 const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, '');
@@ -85,6 +108,7 @@ const Catalogo = () => {
                                     showMenu={showMenuId === problema.id}
                                     setShowMenuId={setShowMenuId}
                                     showMenuId={showMenuId}
+                                    ownerId={decodedToken ? decodedToken.user_id : null}
                                 />
                             );
                         })}

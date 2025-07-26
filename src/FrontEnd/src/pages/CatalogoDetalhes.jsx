@@ -15,7 +15,6 @@ const CatalogoDetalhes = () => {
             setLoading(true);
             setErro(null);
             try {
-                console.log(id);
                 const response = await api.get(`/api/catalogo/problemas/problema`, {
                     params: { id }
                 });

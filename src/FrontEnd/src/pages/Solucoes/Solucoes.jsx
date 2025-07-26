@@ -100,6 +100,7 @@ const Solucoes = () => {
                                 onDelete={handleDelete}
                                 showMenuId={showMenuId}
                                 setShowMenuId={setShowMenuId}
+                                ownerId={solucao.owner_id}
                             >
                                 <div>
                                     <h3 className="font-semibold text-lg">{solucao.title}</h3>

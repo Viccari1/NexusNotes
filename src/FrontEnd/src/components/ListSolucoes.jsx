@@ -8,6 +8,7 @@ const ListSolucoes = ({ problema_id }) => {
     const [loading, setLoading] = useState(true);
     const [popupOpen, setPopupOpen] = useState(false);
     const [selectedSolucao, setSelectedSolucao] = useState(null);
+    const [showMenuId, setShowMenuId] = useState(null); // Novo estado para o menu
 
     useEffect(() => {
         const fetchSolucoes = async () => {
@@ -15,7 +16,6 @@ const ListSolucoes = ({ problema_id }) => {
                 const response = await api.get(`api/catalogo/solucoes/`, {
                     params: { problema_id }
                 });
-                console.log('Soluções:', response.data);
                 setSolucoes(response.data.solucoes || []);
             } catch (error) {
                 console.error('Erro ao buscar soluções:', error);
@@ -28,11 +28,11 @@ const ListSolucoes = ({ problema_id }) => {
     }, [problema_id]);
 
     if (loading) return <div>Carregando soluções...</div>;
-    // Import PopupView
 
     const handleView = (solucao) => {
         setSelectedSolucao(solucao);
         setPopupOpen(true);
+        // Não mexa em showMenuId aqui!
     };
 
     const handleEdit = (id) => {
@@ -75,8 +75,8 @@ const ListSolucoes = ({ problema_id }) => {
                             onView={() => handleView(solucao)}
                             onEdit={handleEdit}
                             onDelete={() => handleDelete(solucao.id)}
-                            showMenuId={selectedSolucao && selectedSolucao.id === solucao.id ? solucao.id : null}
-                            setShowMenuId={(id) => setSelectedSolucao(solucoes.find(s => s.id === id))}
+                            showMenuId={showMenuId === solucao.id ? solucao.id : null}
+                            setShowMenuId={(id) => setShowMenuId(id)}
                             showMenu
                         >
                             <div>
@@ -99,7 +99,6 @@ const ListSolucoes = ({ problema_id }) => {
                     ))}
                 </ul>
             )}
-            {popupOpen && console.log('Selected Solution:', selectedSolucao)}
             <PopupView
                 isOpen={popupOpen}
                 onClose={handleClosePopup}

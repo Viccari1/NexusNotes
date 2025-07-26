@@ -375,7 +375,7 @@ def get_catalogo(request):
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    problemas_qs = Problemas.objects.filter(status='active')
+    problemas_qs = Problemas.objects.filter(status='active').order_by('-last_edition_date')
     problemas = []
     for problema in problemas_qs:
         problemas.append({
@@ -385,6 +385,10 @@ def get_catalogo(request):
             'image': problema.image.image.url if problema.image else None,
             'create_date': problema.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
             'last_edition_date': problema.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'owner': {
+                'id': problema.owner.id,
+                'username': problema.owner.username,
+            },
         })
     return JsonResponse({'catalogo': problemas}, status=200)
 
@@ -410,6 +414,10 @@ def get_problemas(request, id: int):
         'image': problema.image.image.url if problema.image and problema.image.image else None,
         'create_date': problema.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
         'last_edition_date': problema.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+        'owner': {
+            'id': problema.owner.id,
+            'username': problema.owner.username,
+            },
     }, status=200)
 
 @api_router.post('/catalogo/problemas/create', auth=auth)
@@ -525,6 +533,10 @@ def get_solucoes_by_problema(request, problema_id: int):
             'create_date': solucao.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
             'last_edition_date': solucao.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
             'image': solucao.image.image.url if solucao.image and solucao.image.image else None,
+            'owner': {
+                'id': solucao.owner.id,
+                'username': solucao.owner.username,
+            },
         })
     return JsonResponse({'solucoes': solucoes}, status=200)
 
