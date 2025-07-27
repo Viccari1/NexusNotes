@@ -25,7 +25,7 @@ const DetalhesProblemas = ({ problema }) => {
         <div className="bg-gray-800 min-w-10/12 mt-4 p-8 rounded-2xl shadow-2xl w-full max-w-xl mx-auto flex flex-col items-center">
             {console.log(problema)}
             <button
-                onClick={() => navigate(-1)}
+                onClick={() => navigate('/catalogo')}
                 className="self-start mb-6 text-gray-300 hover:text-white flex items-center transition-colors"
                 aria-label="Voltar"
             >

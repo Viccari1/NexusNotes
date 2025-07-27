@@ -28,7 +28,7 @@ const Item = ({
             </div>
             <div className="relative flex items-center">
                 {extraRightContent}
-                {(!item.owner || decodedToken.user_id === item.owner.id) && (
+                {(!item.owner || decodedToken.user_id == item.owner.id) && (
                     <button
                         onClick={e => {
                             e.stopPropagation();

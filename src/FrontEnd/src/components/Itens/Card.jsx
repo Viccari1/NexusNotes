@@ -31,7 +31,7 @@ const Card = ({
                     <p className="text-gray-400 text-sm mb-4">{problema.description}</p>
                 </div>
                 <div className="relative flex items-center justify-end">
-                    {decodedToken?.user_id === problema.owner.id && (
+                    {decodedToken?.user_id == problema.owner.id && (
                         <button
                             onClick={e => {
                                 e.stopPropagation();

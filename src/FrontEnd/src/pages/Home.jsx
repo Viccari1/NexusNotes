@@ -48,4 +48,5 @@ function Home() {
         </Content>
     );
 }
+
 export default Home;
