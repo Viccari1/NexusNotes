@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import api from '../../utils/api';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 const NovaTarefa = () => {
     const [title, setTitle] = useState('');
@@ -9,18 +10,21 @@ const NovaTarefa = () => {
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const navigate = useNavigate();
+    const { id } = useParams(); // Assuming you want to associate the task with a group
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
         setSaving(true);
         try {
-            await api.post('/api/tarefas/create', {
+            await api.post('/api/grupos/tarefas/create', {
                 title,
                 description,
+                group_id: id // Pass the group ID if needed
+
             });
             alert('Tarefa criada com sucesso!');
-            navigate('/tarefas');
+            navigate(`/grupos/${id}/tarefas`);
         } catch (err) {
             setError('Erro ao criar tarefa. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
         }

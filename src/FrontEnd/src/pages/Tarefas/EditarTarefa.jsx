@@ -14,7 +14,7 @@ const EditarTarefa = () => {
 
     const getData = async () => {
         try {
-            const response = await api.get('/api/tarefas/edit', {
+            const response = await api.get('/api/grupos/tarefas/edit', {
                 params: { id }
             });
             setTitle(response.data.tarefa.title || '');
@@ -39,7 +39,7 @@ const EditarTarefa = () => {
                 title,
                 description,
             });
-            navigate('/tarefas');
+            navigate(`/grupos/${id}/tarefas`);
         } catch (err) {
             setError('Erro ao criar tarefa.');
         }
@@ -55,7 +55,7 @@ const EditarTarefa = () => {
             <div className="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-xl">
                 <div className="flex items-center mb-6">
                     <button
-                        onClick={() => navigate('/tarefas')}
+                        onClick={() => navigate(`/grupos/${id}/tarefas`)}
                         className="mr-4 p-2 rounded hover:bg-gray-700 focus:outline-none"
                         aria-label="Voltar"
                     >

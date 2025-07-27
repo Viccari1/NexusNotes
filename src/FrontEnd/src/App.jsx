@@ -27,15 +27,21 @@ import NovaSolucao from './pages/Solucoes/NovaSolucao';
 import EditarSolucao from './pages/Solucoes/EditarSolucao';
 import Diario from './pages/Diario';
 import Config from './pages/Config';
+import Grupos from './pages/Tarefas/Grupos';
+import NovoGrupo from './pages/Tarefas/NovoGrupo';
+import EditarGrupo from './pages/Tarefas/EditarGrupo';
 
 // Mapeamento dos componentes para rotas dinâmicas
 const routeComponents = {
   '/anotacoes': Anotacoes,
   '/anotacoes/nova': NovaAnotacao,
   '/anotacoes/:id/editar': EditarAnotacao,
-  '/tarefas': Tarefas,
-  '/tarefas/nova': NovaTarefa,
-  '/tarefas/:id/editar': EditarTarefa,
+  '/grupos': Grupos,
+  '/grupos/novo': NovoGrupo,
+  '/grupos/:id/editar': EditarGrupo,
+  '/grupos/:id/tarefas': Tarefas,
+  '/grupos/:id/tarefas/novo': NovaTarefa,
+  '/grupos/:id/tarefas/:taskId/editar': EditarTarefa,
   '/protocolos': Protocolos,
   '/protocolos/novo': NovoProtocolo,
   '/protocolos/:id/editar': EditarProtocolo,

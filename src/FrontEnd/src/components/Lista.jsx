@@ -45,7 +45,10 @@ const Lista = ({
     const handleDelete = async (id) => {
         if (!window.confirm('Tem certeza que deseja excluir este item?')) return;
         try {
-            await deleteUrl(id);
+            const retorno = await deleteUrl(id);
+            if (retorno && retorno === 1) {
+                return; // Se deleteUrl retornar 1, não faz nada
+            }
             setItens(itens.filter(item => item[itemKey] !== id));
         } catch {
             setError('Erro ao excluir item.');
