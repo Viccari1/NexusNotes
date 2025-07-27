@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useContext } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, LayoutGrid, List } from 'lucide-react';
 import api from '../utils/api';
 import Card from '../components/Itens/Card';
+import Item from '../components/Itens/Item';
 import { AuthContext } from '../context/AuthContext';
 
 const Catalogo = () => {
@@ -10,6 +11,7 @@ const Catalogo = () => {
     const [showMenuId, setShowMenuId] = useState(null);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [viewMode, setViewMode] = useState(localStorage.getItem('catalogoViewMode') || 'card');
 
     const { decodedToken } = useContext(AuthContext);
 
@@ -60,17 +62,34 @@ const Catalogo = () => {
         );
     });
 
+    // Botão de alternância de visualização
+    const toggleViewMode = () => {
+        const newMode = viewMode === 'card' ? 'item' : 'card';
+        setViewMode(newMode);
+        localStorage.setItem('catalogoViewMode', newMode);
+    };
+
     return (
         <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24 pb-24">
-            <div className="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-2xl">
+            <div className="bg-gray-800 p-8 rounded-lg shadow-lg min-w-lg max-w-10/12">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold">Catálogo de Problemas</h2>
-                    <button
-                        onClick={handleAdd}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <Plus size={20} /> Novo Problema
+                    <div className="flex gap-2">
+                        <button
+                            onClick={toggleViewMode}
+                            className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            title={viewMode === 'card' ? 'Visualizar em lista' : 'Visualizar em grade'}
+                        >
+                            {viewMode === 'card' ? <List size={18} /> : <LayoutGrid size={18} />}
+                            {viewMode === 'card' ? 'Lista' : 'Grade'}
+                        </button>
+                        <button
+                            onClick={handleAdd}
+                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            <Plus size={20} /> Novo Problema
                     </button>
+                    </div>
                 </div>
                 {/* Campo de pesquisa */}
                 <div className="mb-6">
@@ -86,7 +105,7 @@ const Catalogo = () => {
                 {loading ? (
                     <p>Carregando...</p>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className={`grid grid-cols-1 gap-6 ${viewMode === 'item' ? 'md:grid-cols-1' : 'md:grid-cols-3'}`}>
                         {filteredProblemas.length === 0 && (
                             <div className="text-gray-400 text-center col-span-2">Nenhum problema encontrado.</div>
                         )}
@@ -97,6 +116,36 @@ const Catalogo = () => {
                                 const imagePath = problema.image.startsWith('/') ? problema.image : `/${problema.image}`;
                                 imagemUrl = `${baseUrl}${imagePath}`;
                             }
+                            if (viewMode === 'item') {
+                                // Visualização em forma de Item (linha)
+                                const itemData = {
+                                    ...problema
+                                    
+                                };
+                                return (
+                                    <Item
+                                        key={problema.id}
+                                        item={itemData}
+                                        onView={handleView}
+                                        onEdit={handleEdit}
+                                        onDelete={handleDelete}
+                                        showMenuId={showMenuId}
+                                        setShowMenuId={setShowMenuId}
+                                        extraRightContent={null}
+                                    >
+                                        <img
+                                            src={imagemUrl}
+                                            alt={problema.title}
+                                            className="w-16 h-16 object-cover rounded mr-4"
+                                        />
+                                        <div className="flex flex-col min-w-0">
+                                            <h3 className="font-semibold text-lg break-words">{problema.title}</h3>
+                                            <p className="text-gray-400 text-sm break-words whitespace-pre-line">{problema.description}</p>
+                                        </div>
+                                    </Item>
+                                );
+                            }
+                            // Visualização em Card (padrão)
                             return (
                                 <Card
                                     key={problema.id}
