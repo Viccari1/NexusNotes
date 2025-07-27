@@ -5,7 +5,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa
 from .auth import SimpleJWTAuth
 from .utils import brazil_timezone
 
@@ -187,21 +187,40 @@ def delete_anotacoes(request, id: int):
 
 # region Tarefas
 
-@api_router.get('/tarefas/', auth=auth)
-def get_tarefas(request):
+@api_router.get('/grupos/', auth=auth)
+def get_grupos(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+    
+    grupos = GrupoTarefa.objects.filter(owner=user, status='active').values()
+
+    for grupo in grupos:
+        grupo['create_date'] = grupo['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+        grupo['last_edition_date'] = grupo['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+    return JsonResponse({'grupos': list(grupos)}, status=200)
+
+@api_router.get('/grupos/get', auth=auth)
+def get_grupo(request, id: int):
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    tarefas = Tarefas.objects.filter(owner=user, status='active').values()
+    try:
+        grupo = GrupoTarefa.objects.get(owner=user, id=id)
+    except GrupoTarefa.DoesNotExist:
+        raise HttpError(404, "Grupo não encontrado.")
 
-    for tarefa in tarefas:
-        tarefa['create_date'] = tarefa['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
-        tarefa['last_edition_date'] = tarefa['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
-    return JsonResponse({'tarefas': list(tarefas)}, status=200)
+    return JsonResponse({'grupo': {
+        'id': grupo.id,
+        'title': grupo.title,
+        'description': grupo.description,
+        'create_date': grupo.create_date,
+        'last_edition_date': grupo.last_edition_date,
+    }}, status=200)
 
-@api_router.post('/tarefas/create', auth=auth)
-def create_tarefa(request, payload: FormTaskSchemaIn):
+@api_router.post('/grupos/create', auth=auth)
+def create_grupo(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
 
@@ -209,12 +228,102 @@ def create_tarefa(request, payload: FormTaskSchemaIn):
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    tarefa = Tarefas.objects.create(title=title, description=description, owner=user)
+    grupo = GrupoTarefa.objects.create(title=title, description=description, owner=user)
+    grupo.clean()
+    grupo.save()
+    return JsonResponse({'message': 'Grupo criado com sucesso!'}, status=200)
+
+@api_router.get('/grupos/edit', auth=auth)
+def get_grupo(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        grupo = GrupoTarefa.objects.get(owner=user, id=id)
+    except GrupoTarefa.DoesNotExist:
+        raise HttpError(404, "Grupo não encontrado.")
+
+    return JsonResponse({'grupo': {
+        'id': grupo.id,
+        'title': grupo.title,
+        'description': grupo.description,
+        'create_date': grupo.create_date,
+        'last_edition_date': grupo.last_edition_date,
+    }}, status=200)
+
+@api_router.post('/grupos/edit', auth=auth)
+def edit_grupo(request, payload: FormTaskSchemaIn):
+    id = payload.id
+    title = payload.title
+    description = payload.description
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        grupo = GrupoTarefa.objects.get(owner=user, id=id)
+    except GrupoTarefa.DoesNotExist:
+        raise HttpError(404, "Grupo não encontrado.")
+
+    grupo.title = title
+    grupo.description = description
+    grupo.clean()
+    grupo.save()
+    return JsonResponse({'message': 'Grupo editado com sucesso!'}, status=200)
+
+@api_router.delete('/grupos/delete', auth=auth)
+def delete_grupo(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        grupo = GrupoTarefa.objects.get(owner=user, id=id)
+    except GrupoTarefa.DoesNotExist:
+        raise HttpError(404, "Grupo não encontrado.")
+    
+    for tarefa in Tarefas.objects.filter(group=grupo):
+        tarefa.status = 'deleted'
+        tarefa.save()
+
+    grupo.status = 'deleted'
+    grupo.save()
+    return JsonResponse({'message': 'Grupo deletado com sucesso!'}, status=200)
+
+@api_router.get('/grupos/tarefas/', auth=auth)
+def list_tarefas(request):
+    grupo_id = request.GET.get('id')
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    tarefas = Tarefas.objects.filter(owner=user, status='active', group_id=grupo_id).values()
+
+    for tarefa in tarefas:
+        tarefa['create_date'] = tarefa['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+        tarefa['last_edition_date'] = tarefa['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+
+    return JsonResponse({'tarefas': list(tarefas)}, status=200)
+
+@api_router.post('/grupos/tarefas/create', auth=auth)
+def create_tarefa(request, payload: FormTaskSchemaIn):
+    title = payload.title
+    description = payload.description
+    group_id = payload.group_id
+
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    tarefa = Tarefas.objects.create(title=title, description=description, owner=user, group_id=group_id)
     tarefa.clean()
     tarefa.save()
     return JsonResponse({'message': 'Tarefa criada com sucesso!'}, status=200)
 
-@api_router.get('/tarefas/edit', auth=auth)
+@api_router.get('/grupos/tarefas/edit', auth=auth)
 def get_tarefa(request, id: int):
     user = request.auth
     if not user.is_authenticated:
@@ -231,9 +340,10 @@ def get_tarefa(request, id: int):
         'description': tarefa.description,
         'create_date': tarefa.create_date,
         'last_edition_date': tarefa.last_edition_date,
+        'group_id': tarefa.group_id,
     }}, status=200)
 
-@api_router.post('/tarefas/edit', auth=auth)
+@api_router.post('/grupos/tarefas/edit', auth=auth)
 def edit_tarefa(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
@@ -252,7 +362,7 @@ def edit_tarefa(request, payload: FormTaskSchemaIn):
     tarefa.save()
     return JsonResponse({'message': 'Tarefa editada com sucesso!'}, status=200)
 
-@api_router.post('/tarefas/check', auth=auth)
+@api_router.post('/grupos/tarefas/check', auth=auth)
 def check_tarefa(request, payload: FormTaskSchemaIn):
     id = payload.id
     checked = payload.checked
@@ -270,7 +380,7 @@ def check_tarefa(request, payload: FormTaskSchemaIn):
     tarefa.save()
     return JsonResponse({'message': 'Tarefa atualizada com sucesso!'}, status=200)
 
-@api_router.delete('/tarefas/delete', auth=auth)
+@api_router.delete('/grupos/tarefas/delete', auth=auth)
 def delete_tarefa(request, id: int):
     user = request.auth
     if not user.is_authenticated:

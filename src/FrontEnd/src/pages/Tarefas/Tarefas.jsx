@@ -3,6 +3,8 @@ import api from '../../utils/api';
 import PopupView from '../../components/PopUp_View';
 import Item from '../../components/Itens/Item';
 import Lista from '../../components/Lista';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 const Tarefas = () => {
     const [tarefas, setTarefas] = useState([]);
@@ -11,7 +13,23 @@ const Tarefas = () => {
     const [error, setError] = useState('');
     const [selectedTarefa, setSelectedTarefa] = useState(null);
     const [isPopupOpen, setIsPopupOpen] = useState(false);
-    const [search, setSearch] = useState(''); // Campo de pesquisa
+    const [search, setSearch] = useState('');
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const [grupo, setGrupo] = useState('');
+
+    useEffect(() => {
+        const fetchGrupo = async () => {
+            try {
+                const response = await api.get('/api/grupos/get', { params: { id } });
+                setGrupo(response.data.grupo || '');
+            } catch {
+                setGrupo({ title: 'Grupo' });
+            }
+        };
+        fetchGrupo();
+    }, [id]);
+
 
     useEffect(() => {
         fetchTarefas();
@@ -21,7 +39,9 @@ const Tarefas = () => {
         setLoading(true);
         setError('');
         try {
-            const response = await api.get('/api/tarefas/');
+            const response = await api.get('/api/grupos/tarefas/', {
+                params: { id }
+            });
             setTarefas(response.data.tarefas);
         } catch (err) {
             setError('Erro ao carregar tarefas.' + (err.response ? ` Erro: ${err.response.status}: ${err.response.statusText}` : ''));
@@ -49,11 +69,10 @@ const Tarefas = () => {
         window.location.href = '/tarefas/nova';
     };
 
-    // Função para atualizar o checkbox de forma reativa
     const handleCheckboxChange = async (e, tarefa, checked, updateItem) => {
         e.stopPropagation();
         try {
-            await api.post('/api/tarefas/check', { id: tarefa.id, checked });
+            await api.post('/api/grupos/tarefas/check', { id: tarefa.id, checked });
             updateItem({ ...tarefa, checked });
         } catch (err) {
             setError('Erro ao marcar tarefa como concluída.');
@@ -70,46 +89,66 @@ const Tarefas = () => {
         setSelectedTarefa(null);
     };
 
-    // Filtra as tarefas pelo campo de pesquisa
     const filteredTarefas = tarefas.filter(tarefa =>
         tarefa.title.toLowerCase().includes(search.toLowerCase()) ||
         (tarefa.description || '').toLowerCase().includes(search.toLowerCase())
     );
 
     return (
-        <Lista
-            titulo="Minhas Tarefas"
-            fetchUrl={async () => {
-                const response = await api.get('/api/tarefas/');
-                return response.data.tarefas;
-            }}
-            addUrl="/tarefas/nova"
-            editUrlPrefix="/tarefas/"
-            viewUrlPrefix={null}
-            deleteUrl={async (id) => {
-                await api.delete(`/api/tarefas/delete`, { params: { id } });
-            }}
-            itemKey="id"
-            renderItemContent={(tarefa, _, updateItem) => (
-                <>
-                    <input
-                        type="checkbox"
-                        checked={tarefa.checked || false}
-                        className="mr-4 w-10 h-10 min-w-[2.25rem] min-h-[2.25rem] accent-blue-600"
-                        onClick={e => e.stopPropagation()}
-                        onChange={e => handleCheckboxChange(e, tarefa, e.target.checked, updateItem)}
-                    />
-                    <div>
-                        <h3 className={`font-semibold text-lg ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.title}</h3>
-                        <p className={`text-gray-400 text-sm mt-1 ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.description}</p>
+        <div>
+            <Lista
+                titulo={
+                    <div className="w-full">
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => navigate('/grupos')}
+                                className="p-1 rounded hover:bg-gray-600 transition"
+                                title="Voltar para Grupos"
+                            >
+                                <ArrowLeft size={24} />
+                            </button>
+                            <div className="grid">
+                                <span>{grupo.title}</span>
+                                <span className="text-gray-400 text-sm">{grupo.description}</span>
+
+                            </div>
+                        </div>
                     </div>
-                </>
-            )}
-            searchFields={["title", "description"]}
-            CardComponent={Item}
-            popupComponent={PopupView}
-            grid={false}
-        />
+                }
+                fetchUrl={async () => {
+                    const response = await api.get('/api/grupos/tarefas/', {
+                        params: { id }
+                    });
+                    return response.data.tarefas;
+                }}
+                addUrl={`/grupos/${id}/tarefas/novo`}
+                editUrlPrefix={`/grupos/${id}/tarefas/`}
+                viewUrlPrefix={null}
+                deleteUrl={async (tarefaId) => {
+                    await api.delete(`/api/grupos/tarefas/delete`, { params: { id: tarefaId } });
+                }}
+                itemKey="id"
+                renderItemContent={(tarefa, _, updateItem) => (
+                    <>
+                        <input
+                            type="checkbox"
+                            checked={tarefa.checked || false}
+                            className="mr-4 w-10 h-10 min-w-[2.25rem] min-h-[2.25rem] accent-blue-600"
+                            onClick={e => e.stopPropagation()}
+                            onChange={e => handleCheckboxChange(e, tarefa, e.target.checked, updateItem)}
+                        />
+                        <div>
+                            <h3 className={`font-semibold text-lg ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.title}</h3>
+                            <p className={`text-gray-400 text-sm mt-1 ${tarefa.checked ? 'line-through text-gray-500' : ''}`}>{tarefa.description}</p>
+                        </div>
+                    </>
+                )}
+                searchFields={["title", "description"]}
+                CardComponent={Item}
+                popupComponent={PopupView}
+                grid={false}
+            />
+        </div>
     );
 };
 

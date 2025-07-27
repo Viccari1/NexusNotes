@@ -32,6 +32,17 @@ class DiarioPaginas(models.Model):
     last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
     page = models.IntegerField(auto_created=True)  # Default diary ID is 0
     
+class GrupoTarefa(models.Model):
+    title = models.CharField(max_length=100)
+    description = models.TextField()
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, default='active')  # Default status is 'active'
+
+    def __str__(self):
+        return self.title
+
 class Tarefas(models.Model):
     title = models.CharField(max_length=100)
     description = models.TextField()
@@ -40,6 +51,7 @@ class Tarefas(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     status = models.CharField(max_length=20, default='active')  # Default status is 'active'
     checked = models.BooleanField(default=False)  # Indicates if the task is completed
+    group = models.ForeignKey(GrupoTarefa, on_delete=models.CASCADE)  # Allows for optional grouping of tasks
 
     def __str__(self):
         return self.title

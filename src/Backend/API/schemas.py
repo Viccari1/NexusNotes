@@ -26,6 +26,7 @@ class FormTaskSchemaIn(Schema):
     description: str|None = None
     id: int|None = None
     checked: bool|None = None
+    group_id: int|None = None  # ID of the group this task belongs to
 
 class FormProtocoloSchemaIn(Schema):
     title: str|None
