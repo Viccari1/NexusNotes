@@ -7,7 +7,7 @@ import { useParams } from 'react-router-dom';
 const EditarTarefa = () => {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
-    const { id } = useParams();    
+    const { id, taskId } = useParams();    
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const navigate = useNavigate();
@@ -15,14 +15,14 @@ const EditarTarefa = () => {
     const getData = async () => {
         try {
             const response = await api.get('/api/grupos/tarefas/edit', {
-                params: { id }
+                params: { 'groupId': id, taskId }
             });
             setTitle(response.data.tarefa.title || '');
             setDescription(response.data.tarefa.description || '');
         } catch (err) {
             if (err.response.status === 404) {
                 alert('Tarefa não encontrada, ou você não é dono dessa tarefa.');
-                navigate('/tarefas');
+                navigate(`/grupos/${id}/tarefas`);
                 return;
             }
             setError('Erro ao carregar tarefa. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
@@ -34,10 +34,11 @@ const EditarTarefa = () => {
         setError('');
         setSaving(true);
         try {
-            await api.post('/api/tarefas/edit', {
-                id,
+            await api.post('/api/grupos/tarefas/edit', {
+                'groupId': id,
                 title,
                 description,
+                taskId
             });
             navigate(`/grupos/${id}/tarefas`);
         } catch (err) {
@@ -61,7 +62,7 @@ const EditarTarefa = () => {
                     >
                         <ArrowLeft size={22} />
                     </button>
-                    <h2 className="text-2xl font-bold">Nova Tarefa</h2>
+                    <h2 className="text-2xl font-bold">Editar tarefa</h2>
                 </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 <form onSubmit={handleSubmit} className="space-y-6">

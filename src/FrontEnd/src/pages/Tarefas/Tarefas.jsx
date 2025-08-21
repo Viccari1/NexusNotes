@@ -72,7 +72,7 @@ const Tarefas = () => {
     const handleCheckboxChange = async (e, tarefa, checked, updateItem) => {
         e.stopPropagation();
         try {
-            await api.post('/api/grupos/tarefas/check', { id: tarefa.id, checked });
+            await api.post('/api/grupos/tarefas/check', { 'taskId': tarefa.id, 'checked': checked });
             updateItem({ ...tarefa, checked });
         } catch (err) {
             setError('Erro ao marcar tarefa como concluída.');
@@ -110,7 +110,7 @@ const Tarefas = () => {
                             <div className="grid">
                                 <span>{grupo.title}</span>
                                 <span className="text-gray-400 text-sm">{grupo.description}</span>
-
+                                <span className="text-red-500 text-sm">{error}</span>
                             </div>
                         </div>
                     </div>

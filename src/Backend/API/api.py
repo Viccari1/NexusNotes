@@ -47,7 +47,7 @@ def login(request, payload: UserSchemaIn):
 
     user = authenticate(username=username, password=password)
     if user is None:
-        raise HttpError(400, "Credenciais inválidas.")
+        raise HttpError(401, "Credenciais inválidas.")
 
     refresh = RefreshToken.for_user(user)
     refresh['username'] = user.username
@@ -55,7 +55,7 @@ def login(request, payload: UserSchemaIn):
 
     return JsonResponse({
         'message': 'Login successful',
-        'status': 'success',
+        'ok': True,
         'access': str(refresh.access_token),
         'refresh': str(refresh),
         'username': username
@@ -254,7 +254,7 @@ def get_grupo(request, id: int):
 
 @api_router.post('/grupos/edit', auth=auth)
 def edit_grupo(request, payload: FormTaskSchemaIn):
-    id = payload.id
+    groupId = payload.groupId
     title = payload.title
     description = payload.description
 
@@ -263,9 +263,9 @@ def edit_grupo(request, payload: FormTaskSchemaIn):
         raise HttpError(401, "Usuário não autenticado.")
 
     try:
-        grupo = GrupoTarefa.objects.get(owner=user, id=id)
+        grupo = GrupoTarefa.objects.get(owner=user, id=groupId)
     except GrupoTarefa.DoesNotExist:
-        raise HttpError(404, "Grupo não encontrado.")
+        raise HttpError(404, f"Grupo não encontrado. id={groupId}")
 
     grupo.title = title
     grupo.description = description
@@ -294,13 +294,13 @@ def delete_grupo(request, id: int):
 
 @api_router.get('/grupos/tarefas/', auth=auth)
 def list_tarefas(request):
-    grupo_id = request.GET.get('id')
+    id = request.GET.get('id')
 
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    tarefas = Tarefas.objects.filter(owner=user, status='active', group_id=grupo_id).values()
+    tarefas = Tarefas.objects.filter(owner=user, status='active', group_id=id).values()
 
     for tarefa in tarefas:
         tarefa['create_date'] = tarefa['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
@@ -312,25 +312,25 @@ def list_tarefas(request):
 def create_tarefa(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
-    group_id = payload.group_id
+    groupId = payload.groupId
 
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    tarefa = Tarefas.objects.create(title=title, description=description, owner=user, group_id=group_id)
+    tarefa = Tarefas.objects.create(title=title, description=description, owner=user, group_id=groupId)
     tarefa.clean()
     tarefa.save()
     return JsonResponse({'message': 'Tarefa criada com sucesso!'}, status=200)
 
 @api_router.get('/grupos/tarefas/edit', auth=auth)
-def get_tarefa(request, id: int):
+def get_tarefa(request, groupId: int, taskId: int):
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
     try:
-        tarefa = Tarefas.objects.get(owner=user, id=id)
+        tarefa = Tarefas.objects.get(id=taskId, owner=user, group_id=groupId)
     except Tarefas.DoesNotExist:
         raise HttpError(404, "Tarefa não encontrada.")
 
@@ -347,15 +347,18 @@ def get_tarefa(request, id: int):
 def edit_tarefa(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
-    id = payload.id
+    taskId = payload.taskId
+    groupId = payload.groupId
 
     user = request.auth
     if not user.is_authenticated:
         raise HttpError(401, "Usuário não autenticado.")
 
-    tarefa = Tarefas.objects.get(owner=user, id=id)
-    if not tarefa:
+    try:
+        tarefa = Tarefas.objects.get(owner=user, id=taskId, group_id=groupId)
+    except Tarefas.DoesNotExist:
         raise HttpError(404, "Tarefa não encontrada.")
+    
     tarefa.title = title
     tarefa.description = description
     tarefa.clean()
@@ -364,7 +367,7 @@ def edit_tarefa(request, payload: FormTaskSchemaIn):
 
 @api_router.post('/grupos/tarefas/check', auth=auth)
 def check_tarefa(request, payload: FormTaskSchemaIn):
-    id = payload.id
+    taskId = payload.taskId
     checked = payload.checked
 
     user = request.auth
@@ -372,7 +375,7 @@ def check_tarefa(request, payload: FormTaskSchemaIn):
         raise HttpError(401, "Usuário não autenticado.")
 
     try:
-        tarefa = Tarefas.objects.get(owner=user, id=id)
+        tarefa = Tarefas.objects.get(owner=user, id=taskId)
     except Tarefas.DoesNotExist:
         raise HttpError(404, "Tarefa não encontrada.")
 

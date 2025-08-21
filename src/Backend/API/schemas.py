@@ -24,9 +24,9 @@ class FormAnotationSchemaIn(Schema):
 class FormTaskSchemaIn(Schema):
     title: str|None = None
     description: str|None = None
-    id: int|None = None
     checked: bool|None = None
-    group_id: int|None = None  # ID of the group this task belongs to
+    taskId: int|None = None
+    groupId: int|None = None
 
 class FormProtocoloSchemaIn(Schema):
     title: str|None

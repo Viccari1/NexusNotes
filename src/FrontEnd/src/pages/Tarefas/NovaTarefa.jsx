@@ -20,8 +20,7 @@ const NovaTarefa = () => {
             await api.post('/api/grupos/tarefas/create', {
                 title,
                 description,
-                group_id: id // Pass the group ID if needed
-
+                groupId: id
             });
             alert('Tarefa criada com sucesso!');
             navigate(`/grupos/${id}/tarefas`);

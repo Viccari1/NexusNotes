@@ -34,10 +34,11 @@ const EditarGrupo = () => {
         setSaving(true);
         try {
             await api.post('/api/grupos/edit', {
-                id,
+                'groupId': id,
                 title,
                 description,
             });
+            showSuccess();
             navigate('/grupos');
         } catch (err) {
             setError('Erro ao editar grupo. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
@@ -69,23 +70,7 @@ const EditarGrupo = () => {
                 </div>
                 {error && <p className="text-red-500 mb-4">{error}</p>}
                 <form
-                    onSubmit={async (e) => {
-                        e.preventDefault();
-                        setError('');
-                        setSaving(true);
-                        try {
-                            await api.post('/api/grupos/edit', {
-                                id,
-                                title,
-                                description,
-                            });
-                            showSuccess();
-                            navigate('/grupos');
-                        } catch (err) {
-                            setError('Erro ao editar grupo. ' + (err.response ? `${err.response.status}: ${err.response.statusText}` : err.message));
-                        }
-                        setSaving(false);
-                    }}
+                    onSubmit={handleSubmit}
                     className="space-y-6"
                 >
                     <div>
