@@ -650,6 +650,8 @@ def get_solucoes_by_problema(request, problema_id: int):
                 'id': solucao.owner.id,
                 'username': solucao.owner.username,
             },
+            'link_document': solucao.link_document,
+            'link_video': solucao.link_video,
         })
     return JsonResponse({'solucoes': solucoes}, status=200)
 
