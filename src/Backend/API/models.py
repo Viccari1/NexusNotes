@@ -102,3 +102,34 @@ class Protocolos(models.Model):
 
     def __str__(self):
         return self.title
+
+class KanbanColunas(models.Model):
+    title = models.CharField(max_length=100)
+    description = models.TextField(null=True, blank=True)
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, default='active')  # Default status is 'active'
+    position = models.IntegerField(default=0)  # Position of the column in the board
+    bg_color = models.CharField(max_length=7, default='#FFFFFF')  # Default color is white
+    text_color = models.CharField(max_length=7, default='#000000')  # Default text color is black
+
+    card_color = models.CharField(max_length=7, default='#000000')  # Default card color is black
+    text_card_color = models.CharField(max_length=7, default='#FFFFFF')  # Default text card color is white
+
+    def __str__(self):
+        return self.title
+
+class KanbanCartoes(models.Model):
+    title = models.CharField(max_length=100)
+    description = models.TextField(null=True, blank=True)
+    create_date = models.DateTimeField(auto_now_add=True, auto_created=True, editable=False)  # Set only when the object is created
+    last_edition_date = models.DateTimeField(auto_now=True)  # Updates every time the object is saved
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, default='active')  # Default status is 'active'
+    column = models.ForeignKey(KanbanColunas, on_delete=models.CASCADE)
+    priority = models.IntegerField(default=0)  # Default priority is 0
+    position = models.IntegerField(default=0)  # Position of the card within the column
+
+    def __str__(self):
+        return self.title

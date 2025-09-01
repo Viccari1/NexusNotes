@@ -27,6 +27,11 @@ import NovaSolucao from './pages/Solucoes/NovaSolucao';
 import EditarSolucao from './pages/Solucoes/EditarSolucao';
 import Diario from './pages/Diario';
 import Config from './pages/Config';
+import Kanban from './pages/Kanban/Kanban';
+import NovaColuna from './pages/Kanban/Coluna/NovaColuna';
+import EditarColuna from './pages/Kanban/Coluna/EditarColuna';
+import NovoCartao from './pages/Kanban/Cartao/NovoCartao';
+import EditarCartao from './pages/Kanban/Cartao/EditarCartao';
 import Grupos from './pages/Tarefas/Grupos';
 import NovoGrupo from './pages/Tarefas/NovoGrupo';
 import EditarGrupo from './pages/Tarefas/EditarGrupo';
@@ -52,7 +57,12 @@ const routeComponents = {
   '/catalogo/solucao/nova/problema/:id': NovaSolucao,
   '/catalogo/solucao/:id/editar': EditarSolucao,
   '/diario': Diario,
-  '/config': Config
+  '/config': Config,
+  '/kanban': Kanban,
+  '/kanban/coluna/nova': NovaColuna,
+  '/kanban/coluna/:id/editar': EditarColuna,
+  '/kanban/cartao/novo': NovoCartao,
+  '/kanban/cartao/:id/editar': EditarCartao
 };
 
 function PrivateRoute({ children }) {

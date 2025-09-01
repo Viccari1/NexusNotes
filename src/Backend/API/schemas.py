@@ -48,3 +48,28 @@ class DiarioPaginaSchema(Schema):
 
 class FormDiarioPaginaSchemaIn(Schema):
     pages: list[DiarioPaginaSchema]
+
+class FormKanbanColunaSchemaIn(Schema):
+    title: str|None
+    description: str|None = None
+    id: int|None = None
+    bg_color: str|None = None
+    text_color: str|None = None
+    card_color: str|None = None
+    text_card_color: str|None = None
+
+class FormKanbanCartaoSchemaIn(Schema):
+    title: str|None
+    description: str|None
+    id: int|None = None
+    priority: int|None = None
+    column_id: int|None = None
+
+class MoveKanbanCartaoSchemaIn(Schema):
+    card_id: int
+    column_id: int
+    new_position: int
+
+class MoveKanbanColunaSchemaIn(Schema):
+    column_id: int
+    new_position: int

@@ -1,11 +1,12 @@
 from ninja import Router
-from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn, FormDiarioPaginaSchemaIn
+from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn, FormDiarioPaginaSchemaIn, FormKanbanColunaSchemaIn, FormKanbanCartaoSchemaIn, MoveKanbanCartaoSchemaIn, MoveKanbanColunaSchemaIn
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
+from django.db import models
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa, KanbanColunas, KanbanCartoes
 from .auth import SimpleJWTAuth
 from .utils import brazil_timezone
 
@@ -856,8 +857,347 @@ def delete_diario_pagina(request, id: int):
     except DiarioPaginas.DoesNotExist:
         raise HttpError(404, "Página não encontrada.")
 
-    pagina.delete()
+    pagina.status = 'deleted'
+    pagina.save()
     return JsonResponse({'message': 'Página deletada com sucesso!'}, status=200)
 
 # endregion Diario
 
+# region Kanban
+@api_router.get('/kanban/colunas', auth=auth)
+def get_kanban_colunas(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    colunas = KanbanColunas.objects.filter(owner=user, status='active').order_by('position').values()
+    for coluna in colunas:
+        coluna['create_date'] = coluna['create_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+        coluna['last_edition_date'] = coluna['last_edition_date'].astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S')
+    return JsonResponse({'colunas': list(colunas)}, status=200)
+
+@api_router.post('/kanban/colunas/create', auth=auth)
+def create_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    coluna = KanbanColunas(
+        owner=user,
+        title=payload.title,
+        description=payload.description,
+        bg_color=payload.bg_color,
+        text_color=payload.text_color,
+        card_color=payload.card_color,
+        text_card_color=payload.text_card_color
+    )
+    coluna.clean()
+    coluna.save()
+    return JsonResponse({'message': 'Coluna criada com sucesso!'}, status=201)
+
+@api_router.get('/kanban/colunas/edit', auth=auth)
+def get_kanban_coluna(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        coluna = KanbanColunas.objects.get(owner=user, id=id)
+    except KanbanColunas.DoesNotExist:
+        raise HttpError(404, "Coluna não encontrada.")
+
+    return JsonResponse({'coluna': {
+        'id': coluna.id,
+        'title': coluna.title,
+        'description': coluna.description,
+        'bg_color': coluna.bg_color,
+        'text_color': coluna.text_color,
+        'card_color': coluna.card_color,
+        'text_card_color': coluna.text_card_color,
+        'create_date': coluna.create_date,
+        'last_edition_date': coluna.last_edition_date,
+    }}, status=200)
+
+@api_router.post('/kanban/colunas/edit', auth=auth)
+def edit_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        coluna = KanbanColunas.objects.get(owner=user, id=payload.id)
+    except KanbanColunas.DoesNotExist:
+        raise HttpError(404, "Coluna não encontrada.")
+
+    coluna.title = payload.title
+    coluna.description = payload.description
+    coluna.bg_color = payload.bg_color
+    coluna.text_color = payload.text_color
+    coluna.card_color = payload.card_color
+    coluna.text_card_color = payload.text_card_color
+    coluna.clean()
+    coluna.save()
+    return JsonResponse({'message': 'Coluna editada com sucesso!'}, status=200)
+
+@api_router.delete('/kanban/colunas/delete', auth=auth)
+def delete_kanban_coluna(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        coluna = KanbanColunas.objects.get(owner=user, id=id)
+    except KanbanColunas.DoesNotExist:
+        raise HttpError(404, "Coluna não encontrada.")
+
+    for card in KanbanCartoes.objects.filter(column=coluna):
+        card.status = 'deleted'
+        card.save()
+
+    coluna.status = 'deleted'
+    coluna.save()
+    return JsonResponse({'message': 'Coluna deletada com sucesso!'}, status=200)
+
+# Criar, editar, deletar e mover cartões
+@api_router.get('/kanban/cards', auth=auth)
+def get_kanban_cards(request):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+    
+    # Pega o parâmetro coluna_id se existir
+    coluna_id = request.GET.get('coluna_id')
+    
+    if coluna_id:
+        try:
+            coluna_id = int(coluna_id)
+            cards = KanbanCartoes.objects.filter(
+                owner=user, column_id=coluna_id, status='active'
+            ).select_related('column').order_by('position')
+        except ValueError:
+            raise HttpError(400, "coluna_id deve ser um número inteiro.")
+    else:
+        cards = KanbanCartoes.objects.filter(
+            owner=user, status='active'
+        ).select_related('column').order_by('column_id', 'position')
+    
+    cards_data = []
+    for card in cards:
+        card_data = {
+            'id': card.id,
+            'title': card.title,
+            'description': card.description,
+            'create_date': card.create_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'last_edition_date': card.last_edition_date.astimezone(brazil_timezone).strftime('%d/%m/%Y %H:%M:%S'),
+            'column_id': card.column_id,
+            'priority': card.priority,
+            # Cores vindas da coluna
+            'card_color': card.column.card_color,
+            'text_color': card.column.text_card_color
+        }
+        cards_data.append(card_data)
+    
+    return JsonResponse({'cards': cards_data}, status=200)
+
+@api_router.post('/kanban/cards/create', auth=auth)
+def create_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    # Calcula a próxima posição na coluna
+    last_position = KanbanCartoes.objects.filter(
+        owner=user, 
+        column_id=payload.column_id,
+        status='active'
+    ).aggregate(models.Max('position'))['position__max'] or -1
+    
+    card = KanbanCartoes(
+        owner=user,
+        title=payload.title,
+        description=payload.description,
+        priority=payload.priority,
+        column_id=payload.column_id,
+    )
+    card.clean()
+    card.save()
+    return JsonResponse({'message': 'Cartão criado com sucesso!'}, status=201)
+
+@api_router.get('/kanban/cards/edit', auth=auth)
+def get_kanban_card(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        card = KanbanCartoes.objects.get(owner=user, id=id)
+    except KanbanCartoes.DoesNotExist:
+        raise HttpError(404, "Cartão não encontrado.")
+
+    return JsonResponse({'card': {
+        'id': card.id,
+        'title': card.title,
+        'description': card.description,
+        'priority': card.priority,
+        'create_date': card.create_date,
+        'last_edition_date': card.last_edition_date,
+        'column_id': card.column_id,
+    }}, status=200)
+
+@api_router.post('/kanban/cards/edit', auth=auth)
+def edit_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        card = KanbanCartoes.objects.get(owner=user, id=payload.id)
+    except KanbanCartoes.DoesNotExist:
+        raise HttpError(404, "Cartão não encontrado.")
+
+    card.title = payload.title
+    card.description = payload.description
+    card.priority = payload.priority
+    card.column_id = payload.column_id
+    card.clean()
+    card.save()
+    return JsonResponse({'message': 'Cartão editado com sucesso!'}, status=200)
+
+@api_router.delete('/kanban/cards/delete', auth=auth)
+def delete_kanban_card(request, id: int):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        card = KanbanCartoes.objects.get(owner=user, id=id)
+    except KanbanCartoes.DoesNotExist:
+        raise HttpError(404, "Cartão não encontrado.")
+
+    card.status = 'deleted'
+    card.save()
+    return JsonResponse({'message': 'Cartão deletado com sucesso!'}, status=200)
+
+@api_router.post('/kanban/cards/move', auth=auth)
+def move_kanban_card(request, payload: MoveKanbanCartaoSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        card = KanbanCartoes.objects.get(owner=user, id=payload.card_id)
+    except KanbanCartoes.DoesNotExist:
+        raise HttpError(404, "Cartão não encontrado.")
+    
+    try:
+        new_column = KanbanColunas.objects.get(owner=user, id=payload.column_id)
+    except KanbanColunas.DoesNotExist:
+        raise HttpError(404, "Coluna não encontrada.")
+
+    old_column = card.column
+    old_position = card.position
+    new_position = payload.new_position
+
+    # Debug logging para arquivo
+    import logging
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger(__name__)
+    logger.info(f"Moving card {card.id} from column {old_column.id} pos {old_position} to column {new_column.id} pos {new_position}")
+
+    # Se movendo para a mesma coluna
+    if old_column.id == new_column.id:
+        logger.info("Same column movement")
+        # Reordena cartões na mesma coluna
+        if new_position > old_position:
+            # Movendo para baixo, diminui posição dos cartões entre old e new
+            logger.info(f"Moving down: updating cards with position > {old_position} and <= {new_position}")
+            affected = KanbanCartoes.objects.filter(
+                owner=user, 
+                column=old_column,
+                position__gt=old_position, 
+                position__lte=new_position,
+                status='active'
+            )
+            logger.info(f"Affected cards: {[c.id for c in affected]}")
+            affected.update(position=models.F('position') - 1)
+        else:
+            # Movendo para cima, aumenta posição dos cartões entre new e old
+            logger.info(f"Moving up: updating cards with position >= {new_position} and < {old_position}")
+            affected = KanbanCartoes.objects.filter(
+                owner=user, 
+                column=old_column,
+                position__gte=new_position, 
+                position__lt=old_position,
+                status='active'
+            )
+            logger.info(f"Affected cards: {[c.id for c in affected]}")
+            affected.update(position=models.F('position') + 1)
+    else:
+        logger.info("Different column movement")
+        # Movendo para coluna diferente
+        # Remove da coluna antiga (diminui posição dos cartões após)
+        KanbanCartoes.objects.filter(
+            owner=user, 
+            column=old_column,
+            position__gt=old_position,
+            status='active'
+        ).update(position=models.F('position') - 1)
+        
+        # Adiciona na nova coluna (aumenta posição dos cartões após)
+        KanbanCartoes.objects.filter(
+            owner=user, 
+            column=new_column,
+            position__gte=new_position,
+            status='active'
+        ).update(position=models.F('position') + 1)
+
+    # Atualiza o cartão
+    card.column = new_column
+    card.position = new_position
+    card.save()
+    
+    logger.info(f"Card {card.id} moved to position {card.position} in column {card.column.id}")
+    
+    return JsonResponse({'message': 'Cartão movido com sucesso!'}, status=200)
+
+@api_router.post('/kanban/columns/move', auth=auth)
+def move_kanban_column(request, payload: MoveKanbanColunaSchemaIn):
+    user = request.auth
+    if not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    try:
+        column = KanbanColunas.objects.get(owner=user, id=payload.column_id)
+    except KanbanColunas.DoesNotExist:
+        raise HttpError(404, "Coluna não encontrada.")
+
+    old_position = column.position
+    new_position = payload.new_position
+
+    # Se a posição não mudou, não faz nada
+    if old_position == new_position:
+        return JsonResponse({'message': 'Posição não alterada!'}, status=200)
+
+    # Atualiza as posições das outras colunas
+    if new_position > old_position:
+        # Movendo para direita, diminui posição das colunas entre old e new
+        KanbanColunas.objects.filter(
+            owner=user, 
+            position__gt=old_position, 
+            position__lte=new_position
+        ).update(position=models.F('position') - 1)
+    else:
+        # Movendo para esquerda, aumenta posição das colunas entre new e old
+        KanbanColunas.objects.filter(
+            owner=user, 
+            position__gte=new_position, 
+            position__lt=old_position
+        ).update(position=models.F('position') + 1)
+
+    # Atualiza a posição da coluna movida
+    column.position = new_position
+    column.save()
+    
+    return JsonResponse({'message': 'Coluna movida com sucesso!'}, status=200)
+
+# endregion Kanban
