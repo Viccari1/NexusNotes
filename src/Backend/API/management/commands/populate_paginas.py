@@ -21,8 +21,8 @@ class Command(BaseCommand):
         protocolos = Group.objects.get_or_create(name='Protocolos')
         catalogo = Group.objects.get_or_create(name='Catalogo')
         diario = Group.objects.get_or_create(name='Diario')
+        kanban = Group.objects.get_or_create(name='Kanban')
         administracao = Group.objects.get_or_create(name='Administrador')
-
         # Always include 'Administrador' group
         admin_group = administracao[0]
 
@@ -53,6 +53,12 @@ class Command(BaseCommand):
             {"name": "Diário", "route": "/diario", "is_header": True, "group": diario[0]},
             # Configurações
             {"name": "Configurações", "route": "/config", "is_header": True, "group": administracao[0]},
+            # Kanban
+            {"name": "Kanban", "route": "/kanban", "is_header": True, "group": kanban[0]},
+            {"name": "Nova Coluna", "route": "/kanban/coluna/nova", "is_header": False, "group": kanban[0]},
+            {"name": "Editar Coluna", "route": "/kanban/coluna/:id/editar", "is_header": False, "group": kanban[0]},
+            {"name": "Novo Cartão", "route": "/kanban/cartao/novo", "is_header": False, "group": kanban[0]},
+            {"name": "Editar Cartão", "route": "/kanban/cartao/:id/editar", "is_header": False, "group": kanban[0]},
         ]
         for pagina in paginas:
             Pagina.objects.get_or_create(
