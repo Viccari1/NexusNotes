@@ -1,37 +1,68 @@
-version: '3.7'
+version: "3.9"
+
 services:
   db:
-    image: mysql:latest
+    image: mysql:8.0
+    container_name: project_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "3306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: nexusnotes
-      MYSQL_USER: user
-      MYSQL_PASSWORD: 123123
     volumes:
-      - ./DB:/var/lib/mysql
-    restart: always
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   api:
-    build: ./Backend
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: project_api
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./Backend:/app
+      - ./Backend/static:/app/static
     ports:
       - "8000:8000"
-    volumes:
-      - ./Backend:/home/django/projeto
-      - ./wait-for-it.sh:/wait-for-it.sh
-    command: sh -c "chmod +x /wait-for-it.sh && /wait-for-it.sh db:3306 && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    env_file:
+      - .env
     depends_on:
-      - db
-    restart: always
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "
+        python manage.py migrate &&
+        python manage.py collectstatic --noinput &&
+        gunicorn Core.asgi:application \
+        -k uvicorn.workers.UvicornWorker \
+        --bind 0.0.0.0:8000 \
+        --workers 2 \
+        --chdir /app
+      "
+
   frontend:
     build:
       context: ./FrontEnd
       dockerfile: Dockerfile
+    container_name: project_frontend
+    restart: unless-stopped
     volumes:
       - ./FrontEnd:/usr/src/app
-      - /usr/src/app/node_modules
-    depends_on:
-      - api
+      - node_modules:/usr/src/app/node_modules
     ports:
       - "5173:5173"
-    restart: always
+    depends_on:
+      - api
+
+volumes:
+  mysql_data:
+  node_modules:

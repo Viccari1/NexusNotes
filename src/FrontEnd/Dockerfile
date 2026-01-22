@@ -1,20 +1,22 @@
-# Use the official Node.js image as the base image
-FROM node
+# ======================
+# Node leve para DEV
+# ======================
+FROM node:20-alpine
 
-# Set the working directory inside the container
+# Diretório de trabalho
 WORKDIR /usr/src/app
 
-# Copy package.json and package-lock.json to the working directory
-COPY package.json .
+# Copia apenas arquivos de dependência para cache
+COPY package.json package-lock.json ./
 
-# Install dependencies
-RUN npm install
+# Instala dependências
+RUN npm ci
 
-# Copy the rest of the application code to the working directory
+# Copia o restante do código
 COPY . .
 
-# Expose the port that Vite uses (default is 5173)
+# Porta Vite
 EXPOSE 5173
 
-# Start the Vite development server
-CMD ["npm", "run", "dev"]
+# Comando de DEV
+CMD ["npm", "run", "dev", "--", "--host"]

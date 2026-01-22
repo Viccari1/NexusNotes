@@ -1,12 +1,11 @@
-asgiref
 Django
 django-cors-headers
 gunicorn
+uvicorn[standard]
 packaging
 pillow
-psycopg2
+psycopg2-binary
 PyJWT
-pytz
 sqlparse
 tzdata
 whitenoise
