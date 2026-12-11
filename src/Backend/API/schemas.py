@@ -73,3 +73,14 @@ class MoveKanbanCartaoSchemaIn(Schema):
 class MoveKanbanColunaSchemaIn(Schema):
     column_id: int
     new_position: int
+
+
+class AdminCreateUserSchemaIn(Schema):
+    username: str
+    email: str | None = ""
+    password: str
+    groups: list[str] = []
+
+
+class AdminResetPasswordSchemaIn(Schema):
+    password: str | None = None

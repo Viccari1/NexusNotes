@@ -4,54 +4,65 @@ import api from '../utils/api';
 
 export const AuthContext = createContext();
 
+function readInitialToken() {
+    const accessToken = localStorage.getItem('accessToken');
+    if (!accessToken) return null;
+    try {
+        return jwtDecode(accessToken);
+    } catch {
+        return null;
+    }
+}
+
 export const AuthProvider = ({ children }) => {
-    const [decodedToken, setDecodedToken] = useState(null);
+    const [decodedToken] = useState(() => readInitialToken());
     const [tabs, setTabs] = useState([]);
+    const [tabsLoading, setTabsLoading] = useState(() => Boolean(readInitialToken()));
 
     const getUserID = () => {
         try {
             return decodedToken.user_id;
-        } catch (error) {
+        } catch {
             return null;
-        }
-    }
-
-    const getTabs = async () => {
-        try {
-            const response = await api.get('/api/tabs/');
-            setTabs(response.data.tabs);
-        } catch (error) {
-            console.error('Erro ao tentar receber as paginas: ', error);
-            return [];
         }
     };
 
     useEffect(() => {
-        const accessToken = localStorage.getItem('accessToken');
-        if (accessToken) {
-            try {
-                const decoded = jwtDecode(accessToken);
-                setDecodedToken(decoded);
-            } catch (error) {
-                console.error('Invalid token:', error);
-                setDecodedToken(null);
-            }
-        }
-    }, []);
+        let cancelled = false;
 
-    useEffect(() => {
-        if (decodedToken) {
-            const fetchTabs = async () => {
-                await getTabs();
-            };
-            fetchTabs();
-        } else {
+        if (!decodedToken) {
             setTabs([]);
+            setTabsLoading(false);
+            return;
         }
+
+        const fetchTabs = async () => {
+            setTabsLoading(true);
+            try {
+                const response = await api.get('/api/tabs/');
+                if (!cancelled) {
+                    setTabs(response.data.tabs || []);
+                }
+            } catch (error) {
+                console.error('Erro ao tentar receber as paginas: ', error);
+                if (!cancelled) {
+                    setTabs([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setTabsLoading(false);
+                }
+            }
+        };
+
+        fetchTabs();
+        return () => {
+            cancelled = true;
+        };
     }, [decodedToken]);
 
     return (
-        <AuthContext.Provider value={{ decodedToken, getUserID, tabs }}>
+        <AuthContext.Provider value={{ decodedToken, getUserID, tabs, tabsLoading }}>
             {children}
         </AuthContext.Provider>
     );

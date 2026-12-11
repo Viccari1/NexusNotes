@@ -70,9 +70,9 @@ const Catalogo = () => {
     };
 
     return (
-        <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-24 pb-24">
-            <div className="bg-gray-800 p-8 rounded-lg shadow-lg min-w-lg max-w-10/12">
-                <div className="flex justify-between items-center mb-6">
+        <div className="bg-gray-900 text-gray-300 min-h-screen flex flex-col items-center pt-12 pb-24 px-4">
+            <div className="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-5xl">
+                <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
                     <h2 className="text-2xl font-bold">Catálogo de Problemas</h2>
                     <div className="flex gap-2">
                         <button
@@ -107,7 +107,7 @@ const Catalogo = () => {
                 ) : (
                     <div className={`grid grid-cols-1 gap-6 ${viewMode === 'item' ? 'md:grid-cols-1' : 'md:grid-cols-3'}`}>
                         {filteredProblemas.length === 0 && (
-                            <div className="text-gray-400 text-center col-span-2">Nenhum problema encontrado.</div>
+                            <div className="text-gray-400 text-center col-span-full py-6">Nenhum problema encontrado.</div>
                         )}
                         {filteredProblemas.map(problema => {
                             let imagemUrl = 'https://placehold.co/600x400?text=Problema+sem+imagem';

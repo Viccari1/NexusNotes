@@ -130,7 +130,7 @@ const Diario = () => {
                             <button
                                 onClick={deletePage}
                                 disabled={pages.length === 1}
-                                className="px-3 py-1 rounded bg-red-600 text-white font-semibold hover:bg-red-700 focus:outline-none disabled:opacity-60"
+                                className="px-3 py-1 rounded bg-red-600 text-white font-semibold hover:bg-red-700 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 Excluir Página
                             </button>

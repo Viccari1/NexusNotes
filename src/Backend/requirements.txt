@@ -13,3 +13,4 @@ mysqlclient
 djangorestframework
 djangorestframework-simplejwt
 django-ninja
+python-dotenv

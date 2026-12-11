@@ -1,6 +1,20 @@
 from ninja import Router
-from .schemas import UserSchemaIn, FormAnotationSchemaIn, FormTaskSchemaIn, FormProtocoloSchemaIn, FormProblemaSchemaIn, FormDiarioPaginaSchemaIn, FormKanbanColunaSchemaIn, FormKanbanCartaoSchemaIn, MoveKanbanCartaoSchemaIn, MoveKanbanColunaSchemaIn
-from django.contrib.auth.models import User
+import secrets
+from .schemas import (
+    UserSchemaIn,
+    FormAnotationSchemaIn,
+    FormTaskSchemaIn,
+    FormProtocoloSchemaIn,
+    FormProblemaSchemaIn,
+    FormDiarioPaginaSchemaIn,
+    FormKanbanColunaSchemaIn,
+    FormKanbanCartaoSchemaIn,
+    MoveKanbanCartaoSchemaIn,
+    MoveKanbanColunaSchemaIn,
+    AdminCreateUserSchemaIn,
+    AdminResetPasswordSchemaIn,
+)
+from django.contrib.auth.models import Group, User
 from django.contrib.auth import authenticate
 from django.db import models
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
@@ -8,17 +22,31 @@ from django.http import JsonResponse
 from ninja.errors import HttpError
 from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa, KanbanColunas, KanbanCartoes
 from .auth import SimpleJWTAuth
-from .utils import brazil_timezone
+from .utils import (
+    brazil_timezone,
+    check_login_rate_limit,
+    clear_login_failures,
+    record_login_failure,
+    require_group,
+    validate_http_url,
+    validate_image_upload,
+)
 
 api_router = Router()
 auth = SimpleJWTAuth()
 
 # region Authentication
 
+DEFAULT_USER_GROUPS = ('Anotacoes', 'Tarefas', 'Protocolos', 'Catalogo', 'Diario', 'Kanban')
+
+
 @api_router.post('/register/')
 def register(request, payload: UserSchemaIn):
     username = payload.username
     password = payload.password
+
+    if not username or not password:
+        raise HttpError(400, "Usuário e senha são obrigatórios.")
 
     if User.objects.filter(username=username).exists():
         raise HttpError(401, "Nome de usuário já está em uso.")
@@ -27,6 +55,9 @@ def register(request, payload: UserSchemaIn):
         raise HttpError(401, "Senha precisa ser maior do que 8 caracteres.")
 
     user = User.objects.create_user(username=username, password=password)
+    default_groups = Group.objects.filter(name__in=DEFAULT_USER_GROUPS)
+    if default_groups.exists():
+        user.groups.set(default_groups)
     user.save()
 
     refresh = RefreshToken.for_user(user)
@@ -43,13 +74,17 @@ def register(request, payload: UserSchemaIn):
 
 @api_router.post('/login/')
 def login(request, payload: UserSchemaIn):
-    username = payload.username
-    password = payload.password
+    username = payload.username or ''
+    password = payload.password or ''
+
+    check_login_rate_limit(request, username)
 
     user = authenticate(username=username, password=password)
     if user is None:
+        record_login_failure(request, username)
         raise HttpError(401, "Credenciais inválidas.")
 
+    clear_login_failures(request, username)
     refresh = RefreshToken.for_user(user)
     refresh['username'] = user.username
     refresh['isSuperUser'] = user.is_superuser
@@ -63,18 +98,23 @@ def login(request, payload: UserSchemaIn):
     }, status=200)
 
 @api_router.post('/isSuperUser/')
-def login(request, payload: UserSchemaIn):
-    username = payload.username
-    password = payload.password
+def is_super_user(request, payload: UserSchemaIn):
+    username = payload.username or ''
+    password = payload.password or ''
+
+    check_login_rate_limit(request, username)
 
     user = authenticate(username=username, password=password)
-    isSuperUser = user.is_superuser
+    if user is None:
+        record_login_failure(request, username)
+        raise HttpError(401, "Credenciais inválidas.")
 
+    clear_login_failures(request, username)
     return JsonResponse({
         'message': 'Credenciais verificadas com sucesso!',
         'error': False,
         'username': username,
-        'isSuperUser': isSuperUser
+        'isSuperUser': user.is_superuser
     }, status=200)
 
 @api_router.post('/refresh/')
@@ -109,9 +149,7 @@ def get_tabs(request):
 
 @api_router.get('/anotacoes/', auth=auth)
 def get_anotacoes(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Anotacoes')
 
     anotacoes = Anotacoes.objects.filter(owner=user, status='active').values()
 
@@ -125,9 +163,7 @@ def create_anotacao(request, payload: FormAnotationSchemaIn):
     title = payload.title
     text = payload.text
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Anotacoes')
 
     anotacao = Anotacoes.objects.create(title=title, text=text, owner=user)
     anotacao.clean()
@@ -136,9 +172,7 @@ def create_anotacao(request, payload: FormAnotationSchemaIn):
 
 @api_router.get('/anotacoes/edit', auth=auth)
 def get_anotacao(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Anotacoes')
 
     try:
         anotacao = Anotacoes.objects.get(owner=user, id=id)
@@ -159,9 +193,7 @@ def edit_anotacao(request, payload: FormAnotationSchemaIn):
     text = payload.text
     id = payload.id
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Anotacoes')
 
     anotacao = Anotacoes.objects.get(owner=user, id=id)
     if not anotacao:
@@ -175,9 +207,7 @@ def edit_anotacao(request, payload: FormAnotationSchemaIn):
 @api_router.delete('/anotacoes/delete', auth=auth)
 def delete_anotacoes(request, id: int):
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Anotacoes')
 
     anotacao = Anotacoes.objects.get(owner=user, id=id)
     anotacao.status = 'deleted'
@@ -190,9 +220,7 @@ def delete_anotacoes(request, id: int):
 
 @api_router.get('/grupos/', auth=auth)
 def get_grupos(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
     
     grupos = GrupoTarefa.objects.filter(owner=user, status='active').values()
 
@@ -203,9 +231,7 @@ def get_grupos(request):
 
 @api_router.get('/grupos/get', auth=auth)
 def get_grupo(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         grupo = GrupoTarefa.objects.get(owner=user, id=id)
@@ -225,9 +251,7 @@ def create_grupo(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     grupo = GrupoTarefa.objects.create(title=title, description=description, owner=user)
     grupo.clean()
@@ -236,9 +260,7 @@ def create_grupo(request, payload: FormTaskSchemaIn):
 
 @api_router.get('/grupos/edit', auth=auth)
 def get_grupo(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         grupo = GrupoTarefa.objects.get(owner=user, id=id)
@@ -259,9 +281,7 @@ def edit_grupo(request, payload: FormTaskSchemaIn):
     title = payload.title
     description = payload.description
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         grupo = GrupoTarefa.objects.get(owner=user, id=groupId)
@@ -276,9 +296,7 @@ def edit_grupo(request, payload: FormTaskSchemaIn):
 
 @api_router.delete('/grupos/delete', auth=auth)
 def delete_grupo(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         grupo = GrupoTarefa.objects.get(owner=user, id=id)
@@ -297,9 +315,7 @@ def delete_grupo(request, id: int):
 def list_tarefas(request):
     id = request.GET.get('id')
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     tarefas = Tarefas.objects.filter(owner=user, status='active', group_id=id).values()
 
@@ -315,9 +331,7 @@ def create_tarefa(request, payload: FormTaskSchemaIn):
     description = payload.description
     groupId = payload.groupId
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     tarefa = Tarefas.objects.create(title=title, description=description, owner=user, group_id=groupId)
     tarefa.clean()
@@ -326,9 +340,7 @@ def create_tarefa(request, payload: FormTaskSchemaIn):
 
 @api_router.get('/grupos/tarefas/edit', auth=auth)
 def get_tarefa(request, groupId: int, taskId: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         tarefa = Tarefas.objects.get(id=taskId, owner=user, group_id=groupId)
@@ -351,9 +363,7 @@ def edit_tarefa(request, payload: FormTaskSchemaIn):
     taskId = payload.taskId
     groupId = payload.groupId
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         tarefa = Tarefas.objects.get(owner=user, id=taskId, group_id=groupId)
@@ -371,9 +381,7 @@ def check_tarefa(request, payload: FormTaskSchemaIn):
     taskId = payload.taskId
     checked = payload.checked
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     try:
         tarefa = Tarefas.objects.get(owner=user, id=taskId)
@@ -386,9 +394,7 @@ def check_tarefa(request, payload: FormTaskSchemaIn):
 
 @api_router.delete('/grupos/tarefas/delete', auth=auth)
 def delete_tarefa(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Tarefas')
 
     tarefa = Tarefas.objects.get(owner=user, id=id)
     tarefa.status = 'deleted'
@@ -401,9 +407,7 @@ def delete_tarefa(request, id: int):
 
 @api_router.get('/protocolos/', auth=auth)
 def get_protocolos(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Protocolos')
 
     protocolos = Protocolos.objects.filter(owner=user, status='active').values()
 
@@ -418,9 +422,7 @@ def create_protocolo(request, payload: FormProtocoloSchemaIn):
     description = payload.description
     to_do = payload.to_do
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Protocolos')
 
     protocolo = Protocolos.objects.create(title=title, description=description, to_do=to_do, owner=user)
     protocolo.clean()
@@ -429,9 +431,7 @@ def create_protocolo(request, payload: FormProtocoloSchemaIn):
 
 @api_router.get('/protocolos/edit', auth=auth)
 def get_protocolo(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Protocolos')
 
     try:
         protocolo = Protocolos.objects.get(owner=user, id=id)
@@ -454,9 +454,7 @@ def edit_protocolo(request, payload: FormProtocoloSchemaIn):
     to_do = payload.to_do
     id = payload.id
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Protocolos')
 
     protocolo = Protocolos.objects.get(owner=user, id=id)
     if not protocolo:
@@ -470,9 +468,7 @@ def edit_protocolo(request, payload: FormProtocoloSchemaIn):
 
 @api_router.delete('/protocolos/delete', auth=auth)
 def delete_protocolo(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Protocolos')
 
     protocolo = Protocolos.objects.get(owner=user, id=id)
     protocolo.status = 'deleted'
@@ -485,9 +481,7 @@ def delete_protocolo(request, id: int):
 
 @api_router.get('/catalogo/', auth=auth)
 def get_catalogo(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     problemas_qs = Problemas.objects.filter(status='active').order_by('-last_edition_date')
     problemas = []
@@ -512,13 +506,11 @@ def get_catalogo(request):
 
 @api_router.get('/catalogo/problemas/problema', auth=auth)
 def get_problemas(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
-    problema = Problemas.objects.get(status='active', id=id)
-    
-    if not problema:
+    try:
+        problema = Problemas.objects.get(status='active', id=id)
+    except Problemas.DoesNotExist:
         raise HttpError(404, "Problema não encontrado.")
     
     return JsonResponse({
@@ -536,13 +528,12 @@ def get_problemas(request, id: int):
 
 @api_router.post('/catalogo/problemas/create', auth=auth)
 def create_problema(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     title = request.POST.get('title')
     description = request.POST.get('description')
     image = request.FILES.get('image')
+    validate_image_upload(image)
 
     imagem = Imagens.objects.create(image=image, owner=user) if image else None
 
@@ -558,9 +549,7 @@ def create_problema(request):
 
 @api_router.get('catalogo/problemas/edit', auth=auth)
 def get_problema(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     try:
         problema = Problemas.objects.get(owner=user, id=id)
@@ -583,9 +572,9 @@ def edit_problema(request):
     description = request.POST.get('description')
     image = request.FILES.get('image')
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
+
+    validate_image_upload(image)
 
     try:
         problema = Problemas.objects.get(owner=user, id=id)
@@ -599,7 +588,7 @@ def edit_problema(request):
         if problema.image:
             imagem = Imagens.objects.get(id=problema.image.id)
         else:
-            imagem = Imagens()
+            imagem = Imagens(owner=user)
         imagem.image = image
         imagem.save()
         problema.image = imagem
@@ -610,9 +599,7 @@ def edit_problema(request):
 
 @api_router.delete('catalogo/problemas/delete', auth=auth)
 def delete_problema(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     try:
         problema = Problemas.objects.get(owner=user, id=id)
@@ -632,9 +619,7 @@ def delete_problema(request, id: int):
 
 @api_router.get('/catalogo/solucoes/', auth=auth)
 def get_solucoes_by_problema(request, problema_id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     solucoes_qs = Solucoes.objects.filter(problem=problema_id, status='active')
     solucoes = []
@@ -658,16 +643,15 @@ def get_solucoes_by_problema(request, problema_id: int):
 
 @api_router.post('/catalogo/solucoes/create', auth=auth)
 def create_solucao(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     title = request.POST.get('title')
     description = request.POST.get('description')
     problema_id = request.POST.get('problem')
     image = request.FILES.get('image')
-    document = request.POST.get('link_document')
-    video = request.POST.get('link_video')
+    document = validate_http_url(request.POST.get('link_document'), 'Link de documento')
+    video = validate_http_url(request.POST.get('link_video'), 'Link de vídeo')
+    validate_image_upload(image)
 
     try:
         problema = Problemas.objects.get(id=problema_id)
@@ -691,9 +675,7 @@ def create_solucao(request):
 
 @api_router.get('/catalogo/solucoes/edit', auth=auth)
 def get_solucao(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     try:
         solucao = Solucoes.objects.get(owner=user, id=id)
@@ -723,12 +705,11 @@ def edit_solucao(request):
     description = request.POST.get('description')
     problema_id = request.POST.get('problema_id')
     image = request.FILES.get('image')
-    document = request.POST.get('link_document')
-    video = request.POST.get('link_video')
+    document = validate_http_url(request.POST.get('link_document'), 'Link de documento')
+    video = validate_http_url(request.POST.get('link_video'), 'Link de vídeo')
 
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
+    validate_image_upload(image)
 
     try:
         solucao = Solucoes.objects.get(owner=user, id=id)
@@ -743,7 +724,7 @@ def edit_solucao(request):
     if problema_id:
         try:
             problema = Problemas.objects.get(id=problema_id)
-            solucao.problema = problema
+            solucao.problem = problema
         except Problemas.DoesNotExist:
             raise HttpError(404, "Problema relacionado não encontrado.")
 
@@ -751,7 +732,7 @@ def edit_solucao(request):
         if solucao.image:
             imagem = Imagens.objects.get(id=solucao.image.id)
         else:
-            imagem = Imagens()
+            imagem = Imagens(owner=user)
         imagem.image = image
         imagem.save()
         solucao.image = imagem
@@ -762,9 +743,7 @@ def edit_solucao(request):
 
 @api_router.delete('/catalogo/solucoes/delete', auth=auth)
 def delete_solucao(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Catalogo')
 
     try:
         solucao = Solucoes.objects.get(owner=user, id=id)
@@ -782,9 +761,7 @@ def delete_solucao(request, id: int):
 
 @api_router.get('/diario/', auth=auth)
 def get_diario_paginas(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Diario')
 
     paginas = DiarioPaginas.objects.filter(user=user).order_by('page').values()
     for pagina in paginas:
@@ -794,9 +771,7 @@ def get_diario_paginas(request):
 
 @api_router.post('/diario/save', auth=auth)
 def create_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Diario')
 
     for p in payload.pages:
         pagina, created = DiarioPaginas.objects.get_or_create(user=user, page=p.page)
@@ -810,9 +785,7 @@ def create_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
 
 @api_router.get('/diario/edit', auth=auth)
 def get_diario_pagina(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Diario')
 
     try:
         pagina = DiarioPaginas.objects.get(user=user, id=id)
@@ -830,9 +803,7 @@ def get_diario_pagina(request, id: int):
 
 @api_router.post('/diario/edit', auth=auth)
 def edit_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Diario')
 
     try:
         pagina = DiarioPaginas.objects.get(user=user, id=payload.id)
@@ -848,9 +819,7 @@ def edit_diario_pagina(request, payload: FormDiarioPaginaSchemaIn):
 
 @api_router.delete('/diario/delete', auth=auth)
 def delete_diario_pagina(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Diario')
 
     try:
         pagina = DiarioPaginas.objects.get(user=user, id=id)
@@ -866,9 +835,7 @@ def delete_diario_pagina(request, id: int):
 # region Kanban
 @api_router.get('/kanban/colunas', auth=auth)
 def get_kanban_colunas(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     colunas = KanbanColunas.objects.filter(owner=user, status='active').order_by('position').values()
     for coluna in colunas:
@@ -878,9 +845,7 @@ def get_kanban_colunas(request):
 
 @api_router.post('/kanban/colunas/create', auth=auth)
 def create_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     coluna = KanbanColunas(
         owner=user,
@@ -897,9 +862,7 @@ def create_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
 
 @api_router.get('/kanban/colunas/edit', auth=auth)
 def get_kanban_coluna(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         coluna = KanbanColunas.objects.get(owner=user, id=id)
@@ -920,9 +883,7 @@ def get_kanban_coluna(request, id: int):
 
 @api_router.post('/kanban/colunas/edit', auth=auth)
 def edit_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         coluna = KanbanColunas.objects.get(owner=user, id=payload.id)
@@ -941,9 +902,7 @@ def edit_kanban_coluna(request, payload: FormKanbanColunaSchemaIn):
 
 @api_router.delete('/kanban/colunas/delete', auth=auth)
 def delete_kanban_coluna(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         coluna = KanbanColunas.objects.get(owner=user, id=id)
@@ -961,9 +920,7 @@ def delete_kanban_coluna(request, id: int):
 # Criar, editar, deletar e mover cartões
 @api_router.get('/kanban/cards', auth=auth)
 def get_kanban_cards(request):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
     
     # Pega o parâmetro coluna_id se existir
     coluna_id = request.GET.get('coluna_id')
@@ -1001,9 +958,7 @@ def get_kanban_cards(request):
 
 @api_router.post('/kanban/cards/create', auth=auth)
 def create_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     # Calcula a próxima posição na coluna
     last_position = KanbanCartoes.objects.filter(
@@ -1025,9 +980,7 @@ def create_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
 
 @api_router.get('/kanban/cards/edit', auth=auth)
 def get_kanban_card(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         card = KanbanCartoes.objects.get(owner=user, id=id)
@@ -1046,9 +999,7 @@ def get_kanban_card(request, id: int):
 
 @api_router.post('/kanban/cards/edit', auth=auth)
 def edit_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         card = KanbanCartoes.objects.get(owner=user, id=payload.id)
@@ -1065,9 +1016,7 @@ def edit_kanban_card(request, payload: FormKanbanCartaoSchemaIn):
 
 @api_router.delete('/kanban/cards/delete', auth=auth)
 def delete_kanban_card(request, id: int):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         card = KanbanCartoes.objects.get(owner=user, id=id)
@@ -1080,9 +1029,7 @@ def delete_kanban_card(request, id: int):
 
 @api_router.post('/kanban/cards/move', auth=auth)
 def move_kanban_card(request, payload: MoveKanbanCartaoSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         card = KanbanCartoes.objects.get(owner=user, id=payload.card_id)
@@ -1162,9 +1109,7 @@ def move_kanban_card(request, payload: MoveKanbanCartaoSchemaIn):
 
 @api_router.post('/kanban/columns/move', auth=auth)
 def move_kanban_column(request, payload: MoveKanbanColunaSchemaIn):
-    user = request.auth
-    if not user.is_authenticated:
-        raise HttpError(401, "Usuário não autenticado.")
+    user = require_group(request, 'Kanban')
 
     try:
         column = KanbanColunas.objects.get(owner=user, id=payload.column_id)
@@ -1201,3 +1146,100 @@ def move_kanban_column(request, payload: MoveKanbanColunaSchemaIn):
     return JsonResponse({'message': 'Coluna movida com sucesso!'}, status=200)
 
 # endregion Kanban
+
+
+# region AdminUsers
+
+def _require_superuser(request):
+    user = request.auth
+    if not user or not user.is_superuser:
+        raise HttpError(403, "Acesso restrito a administradores.")
+    return user
+
+
+@api_router.get('/admin/users/', auth=auth)
+def admin_list_users(request):
+    _require_superuser(request)
+    users = User.objects.prefetch_related('groups').order_by('id')
+    data = [
+        {
+            'id': u.id,
+            'username': u.username,
+            'email': u.email,
+            'is_superuser': u.is_superuser,
+            'groups': list(u.groups.values_list('name', flat=True)),
+        }
+        for u in users
+    ]
+    return JsonResponse({'users': data}, status=200)
+
+
+@api_router.post('/admin/users/create/', auth=auth)
+def admin_create_user(request, payload: AdminCreateUserSchemaIn):
+    _require_superuser(request)
+    username = (payload.username or '').strip()
+    if not username:
+        raise HttpError(400, "Nome de usuário é obrigatório.")
+    if len(payload.password or '') < 8:
+        raise HttpError(400, "A senha deve ter pelo menos 8 caracteres.")
+    if User.objects.filter(username=username).exists():
+        raise HttpError(400, "Nome de usuário já está em uso.")
+
+    user = User.objects.create_user(
+        username=username,
+        email=(payload.email or '').strip(),
+        password=payload.password,
+    )
+    selected_groups = payload.groups or list(DEFAULT_USER_GROUPS)
+    groups_qs = Group.objects.filter(name__in=selected_groups)
+    if groups_qs.exists():
+        user.groups.set(groups_qs)
+
+    return JsonResponse({
+        'message': 'Usuário criado com sucesso!',
+        'user': {
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'is_superuser': user.is_superuser,
+            'groups': list(user.groups.values_list('name', flat=True)),
+        }
+    }, status=201)
+
+
+@api_router.post('/admin/users/{user_id}/reset-password/', auth=auth)
+def admin_reset_password(request, user_id: int, payload: AdminResetPasswordSchemaIn):
+    _require_superuser(request)
+    target = User.objects.filter(id=user_id).first()
+    if target is None:
+        raise HttpError(404, "Usuário não encontrado.")
+
+    new_password = (payload.password or '').strip()
+    if new_password and len(new_password) < 8:
+        raise HttpError(400, "A nova senha deve ter pelo menos 8 caracteres.")
+    if not new_password:
+        new_password = secrets.token_urlsafe(10)
+
+    target.set_password(new_password)
+    target.save(update_fields=['password'])
+
+    return JsonResponse({
+        'message': 'Senha redefinida com sucesso!',
+        'temporary_password': new_password,
+    }, status=200)
+
+
+@api_router.delete('/admin/users/{user_id}/', auth=auth)
+def admin_delete_user(request, user_id: int):
+    actor = _require_superuser(request)
+    if actor.id == user_id:
+        raise HttpError(400, "Você não pode remover sua própria conta.")
+
+    target = User.objects.filter(id=user_id).first()
+    if target is None:
+        raise HttpError(404, "Usuário não encontrado.")
+
+    target.delete()
+    return JsonResponse({'message': 'Usuário removido com sucesso!'}, status=200)
+
+# endregion AdminUsers

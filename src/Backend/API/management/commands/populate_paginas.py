@@ -61,9 +61,12 @@ class Command(BaseCommand):
             {"name": "Editar Cartão", "route": "/kanban/cartao/:id/editar", "is_header": False, "group": kanban[0]},
         ]
         for pagina in paginas:
-            Pagina.objects.get_or_create(
+            pagina_obj, _ = Pagina.objects.get_or_create(
                 name=pagina["name"],
                 route=pagina["route"],
-                is_header=pagina["is_header"],
-                groups=[pagina["group"], admin_group]
+                defaults={"is_header": pagina["is_header"]},
             )
+            if pagina_obj.is_header != pagina["is_header"]:
+                pagina_obj.is_header = pagina["is_header"]
+                pagina_obj.save(update_fields=["is_header"])
+            pagina_obj.groups.set([pagina["group"], admin_group])

@@ -71,7 +71,7 @@ function PrivateRoute({ children }) {
 }
 
 function App() {
-  const { tabs } = useContext(AuthContext);
+  const { tabs, tabsLoading } = useContext(AuthContext);
 
   // useEffect(() => {
   //   console.log('Tabs do usuário:', tabs);
@@ -112,7 +112,20 @@ function App() {
               />
             );
           })}
-          <Route path="*" element={<div className='text-center'>Pagina não encontrada!</div>} />
+          <Route
+            path="*"
+            element={
+              tabsLoading ? (
+                <div className="flex-1 flex items-center justify-center text-gray-400 py-16">
+                  Carregando...
+                </div>
+              ) : (
+                <div className="flex-1 flex items-center justify-center text-gray-400 py-16">
+                  Página não encontrada!
+                </div>
+              )
+            }
+          />
         </Routes>
         <Footer />
       </div>
