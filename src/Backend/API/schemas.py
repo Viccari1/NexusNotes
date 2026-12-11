@@ -84,3 +84,14 @@ class AdminCreateUserSchemaIn(Schema):
 
 class AdminResetPasswordSchemaIn(Schema):
     password: str | None = None
+
+
+class AdminUpdateUserSchemaIn(Schema):
+    email: str | None = None
+    groups: list[str] | None = None
+    is_superuser: bool | None = None
+
+
+class ChangePasswordSchemaIn(Schema):
+    current_password: str
+    new_password: str

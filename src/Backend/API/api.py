@@ -13,6 +13,8 @@ from .schemas import (
     MoveKanbanColunaSchemaIn,
     AdminCreateUserSchemaIn,
     AdminResetPasswordSchemaIn,
+    AdminUpdateUserSchemaIn,
+    ChangePasswordSchemaIn,
 )
 from django.contrib.auth.models import Group, User
 from django.contrib.auth import authenticate
@@ -20,7 +22,7 @@ from django.db import models
 from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from django.http import JsonResponse
 from ninja.errors import HttpError
-from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa, KanbanColunas, KanbanCartoes
+from .models import Anotacoes, Tarefas, Protocolos, Problemas, Solucoes, Imagens, DiarioPaginas, Pagina, GrupoTarefa, KanbanColunas, KanbanCartoes, UserSecurityProfile
 from .auth import SimpleJWTAuth
 from .utils import (
     brazil_timezone,
@@ -85,6 +87,9 @@ def login(request, payload: UserSchemaIn):
         raise HttpError(401, "Credenciais inválidas.")
 
     clear_login_failures(request, username)
+    profile = UserSecurityProfile.objects.filter(user=user).first()
+    must_change_password = bool(profile and profile.must_change_password)
+
     refresh = RefreshToken.for_user(user)
     refresh['username'] = user.username
     refresh['isSuperUser'] = user.is_superuser
@@ -94,7 +99,8 @@ def login(request, payload: UserSchemaIn):
         'ok': True,
         'access': str(refresh.access_token),
         'refresh': str(refresh),
-        'username': username
+        'username': username,
+        'must_change_password': must_change_password,
     }, status=200)
 
 @api_router.post('/isSuperUser/')
@@ -131,6 +137,33 @@ def refresh_token(request, payload: UserSchemaIn):
 
     access_token = str(token.access_token)
     return JsonResponse({'access': access_token}, status=200)
+
+@api_router.post('/change-password/', auth=auth)
+def change_password(request, payload: ChangePasswordSchemaIn):
+    user = request.auth
+    if not user or not user.is_authenticated:
+        raise HttpError(401, "Usuário não autenticado.")
+
+    current_password = payload.current_password or ''
+    new_password = (payload.new_password or '').strip()
+
+    if not user.check_password(current_password):
+        raise HttpError(400, "Senha atual incorreta.")
+    if len(new_password) < 8:
+        raise HttpError(400, "A nova senha deve ter pelo menos 8 caracteres.")
+    if new_password == current_password:
+        raise HttpError(400, "A nova senha deve ser diferente da senha atual.")
+
+    user.set_password(new_password)
+    user.save(update_fields=['password'])
+
+    profile, _ = UserSecurityProfile.objects.get_or_create(user=user)
+    if profile.must_change_password:
+        profile.must_change_password = False
+        profile.save(update_fields=['must_change_password'])
+
+    return JsonResponse({'message': 'Senha alterada com sucesso!'}, status=200)
+
 
 @api_router.get('tabs/', auth=auth)
 def get_tabs(request):
@@ -1160,7 +1193,7 @@ def _require_superuser(request):
 @api_router.get('/admin/users/', auth=auth)
 def admin_list_users(request):
     _require_superuser(request)
-    users = User.objects.prefetch_related('groups').order_by('id')
+    users = User.objects.prefetch_related('groups').select_related('security_profile').order_by('id')
     data = [
         {
             'id': u.id,
@@ -1168,6 +1201,9 @@ def admin_list_users(request):
             'email': u.email,
             'is_superuser': u.is_superuser,
             'groups': list(u.groups.values_list('name', flat=True)),
+            'must_change_password': bool(
+                getattr(u, 'security_profile', None) and u.security_profile.must_change_password
+            ),
         }
         for u in users
     ]
@@ -1207,6 +1243,41 @@ def admin_create_user(request, payload: AdminCreateUserSchemaIn):
     }, status=201)
 
 
+@api_router.put('/admin/users/{user_id}/', auth=auth)
+def admin_update_user(request, user_id: int, payload: AdminUpdateUserSchemaIn):
+    actor = _require_superuser(request)
+    target = User.objects.filter(id=user_id).first()
+    if target is None:
+        raise HttpError(404, "Usuário não encontrado.")
+
+    if payload.email is not None:
+        target.email = payload.email.strip()
+
+    if payload.is_superuser is not None:
+        if actor.id == target.id and not payload.is_superuser:
+            raise HttpError(400, "Você não pode remover seu próprio status de administrador.")
+        target.is_superuser = payload.is_superuser
+
+    target.save()
+
+    if payload.groups is not None:
+        groups_qs = Group.objects.filter(name__in=payload.groups)
+        target.groups.set(groups_qs)
+
+    profile = UserSecurityProfile.objects.filter(user=target).first()
+    return JsonResponse({
+        'message': 'Usuário atualizado com sucesso!',
+        'user': {
+            'id': target.id,
+            'username': target.username,
+            'email': target.email,
+            'is_superuser': target.is_superuser,
+            'groups': list(target.groups.values_list('name', flat=True)),
+            'must_change_password': bool(profile and profile.must_change_password),
+        }
+    }, status=200)
+
+
 @api_router.post('/admin/users/{user_id}/reset-password/', auth=auth)
 def admin_reset_password(request, user_id: int, payload: AdminResetPasswordSchemaIn):
     _require_superuser(request)
@@ -1223,8 +1294,12 @@ def admin_reset_password(request, user_id: int, payload: AdminResetPasswordSchem
     target.set_password(new_password)
     target.save(update_fields=['password'])
 
+    profile, _ = UserSecurityProfile.objects.get_or_create(user=target)
+    profile.must_change_password = True
+    profile.save(update_fields=['must_change_password'])
+
     return JsonResponse({
-        'message': 'Senha redefinida com sucesso!',
+        'message': 'Senha redefinida com sucesso! O usuário deverá criar uma nova senha no próximo login.',
         'temporary_password': new_password,
     }, status=200)
 

@@ -80,9 +80,16 @@ function Header() {
                       </Link>
                     ))}
                     <Link
+                      to="/alterar-senha"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="block px-4 py-2 hover:bg-gray-600 border-t border-gray-600"
+                    >
+                      Alterar senha
+                    </Link>
+                    <Link
                       to="/logout"
                       onClick={() => setIsDropdownOpen(false)}
-                      className="block px-4 py-2 text-red-300 hover:bg-gray-600 border-t border-gray-600"
+                      className="block px-4 py-2 text-red-300 hover:bg-gray-600"
                     >
                       Sair
                     </Link>

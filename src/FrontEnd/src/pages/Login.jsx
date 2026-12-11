@@ -26,22 +26,26 @@ const Login = () => {
                     },
                 }
             );
-            console.log(response.data);
-            const { access, refresh } = response.data;
+            const { access, refresh, must_change_password } = response.data;
 
-
-            // Save tokens to localStorage or cookies
             localStorage.setItem('accessToken', access);
             localStorage.setItem('refreshToken', refresh);
 
-            alert('Login successful!');
+            if (must_change_password) {
+                localStorage.setItem('mustChangePassword', 'true');
+                window.location.pathname = '/alterar-senha';
+                return;
+            }
+
+            localStorage.removeItem('mustChangePassword');
             window.location.pathname = '/';
         } catch (err) {
-            if (err.response.status === 400) {
-                setError('Nome de usuário ou senha incorretos');
-            } else {
-                setError('Algo deu errado. Tente novamente mais tarde. ' + err.request.statusText);
-            }
+            setError(
+                err.response?.data?.detail ||
+                (err.response?.status === 400 || err.response?.status === 401
+                    ? 'Nome de usuário ou senha incorretos'
+                    : 'Algo deu errado. Tente novamente mais tarde.')
+            );
         }
     };
 

@@ -2,6 +2,7 @@ const Logout = () => {
     const logout = () => {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        localStorage.removeItem('mustChangePassword');
         setTimeout(() => {
             window.location.pathname = '/';
         }

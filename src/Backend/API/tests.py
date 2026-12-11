@@ -68,3 +68,56 @@ class NexusNotesSecurityTests(TestCase):
             validate_http_url('javascript:alert(1)', 'Link')
 
         self.assertEqual(validate_http_url('https://example.com/doc', 'Link'), 'https://example.com/doc')
+
+    def test_admin_edit_user_and_temporary_password_flow(self):
+        admin = User.objects.create_superuser(username='root_edit', email='r@e.local', password='SenhaForte123')
+        target = User.objects.create_user(username='alvo', email='old@e.local', password='SenhaForte123')
+
+        res_edit = self.client.put(
+            f'/api/admin/users/{target.id}/',
+            data=json.dumps({
+                'email': 'new@e.local',
+                'groups': ['Anotacoes', 'Kanban'],
+                'is_superuser': False,
+            }),
+            content_type='application/json',
+            **self._auth_headers(admin),
+        )
+        self.assertEqual(res_edit.status_code, 200)
+        target.refresh_from_db()
+        self.assertEqual(target.email, 'new@e.local')
+        self.assertEqual(set(target.groups.values_list('name', flat=True)), {'Anotacoes', 'Kanban'})
+
+        res_reset = self.client.post(
+            f'/api/admin/users/{target.id}/reset-password/',
+            data=json.dumps({}),
+            content_type='application/json',
+            **self._auth_headers(admin),
+        )
+        self.assertEqual(res_reset.status_code, 200)
+        temp_pw = res_reset.json()['temporary_password']
+
+        res_login = self.client.post(
+            '/api/login/',
+            data=json.dumps({'username': 'alvo', 'password': temp_pw}),
+            content_type='application/json',
+        )
+        self.assertEqual(res_login.status_code, 200)
+        self.assertTrue(res_login.json()['must_change_password'])
+
+        access = res_login.json()['access']
+        res_change = self.client.post(
+            '/api/change-password/',
+            data=json.dumps({'current_password': temp_pw, 'new_password': 'NovaSenhaSegura99'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+        )
+        self.assertEqual(res_change.status_code, 200)
+
+        res_login2 = self.client.post(
+            '/api/login/',
+            data=json.dumps({'username': 'alvo', 'password': 'NovaSenhaSegura99'}),
+            content_type='application/json',
+        )
+        self.assertEqual(res_login2.status_code, 200)
+        self.assertFalse(res_login2.json()['must_change_password'])

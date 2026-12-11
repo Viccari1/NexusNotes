@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Logout from './pages/Logout';
 import Home from './pages/Home';
+import ChangePassword from './pages/ChangePassword';
 
 import { useContext, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
@@ -65,9 +66,14 @@ const routeComponents = {
   '/kanban/cartao/:id/editar': EditarCartao
 };
 
-function PrivateRoute({ children }) {
+function PrivateRoute({ children, allowDuringForcedChange = false }) {
   const { decodedToken } = useContext(AuthContext);
-  return decodedToken ? children : <Navigate to="/login" />;
+  if (!decodedToken) return <Navigate to="/login" />;
+  const mustChange = localStorage.getItem('mustChangePassword') === 'true';
+  if (mustChange && !allowDuringForcedChange) {
+    return <Navigate to="/alterar-senha" replace />;
+  }
+  return children;
 }
 
 function App() {
@@ -90,8 +96,16 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/alterar-senha"
+            element={
+              <PrivateRoute allowDuringForcedChange>
+                <ChangePassword />
+              </PrivateRoute>
+            }
+          />
           <Route path="/logout" element={
-            <PrivateRoute>
+            <PrivateRoute allowDuringForcedChange>
               <Logout />
             </PrivateRoute>
           } />
