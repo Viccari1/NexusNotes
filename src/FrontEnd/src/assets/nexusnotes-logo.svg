@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="nn-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="nn-accent" x1="18" y1="22" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base arredondada -->
+  <rect width="64" height="64" rx="14" fill="url(#nn-bg)"/>
+
+  <!-- Corpo do bloco de notas -->
+  <rect x="14" y="13" width="36" height="42" rx="6" fill="#f8fafc" stroke="#3b82f6" stroke-width="2"/>
+
+  <!-- Argolas superiores do bloco -->
+  <rect x="21" y="9" width="4" height="8" rx="2" fill="#60a5fa"/>
+  <rect x="30" y="9" width="4" height="8" rx="2" fill="#60a5fa"/>
+  <rect x="39" y="9" width="4" height="8" rx="2" fill="#60a5fa"/>
+
+  <!-- Linha sutil de cabeçalho da folha -->
+  <line x1="20" y1="22" x2="44" y2="22" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Letra N centralizada -->
+  <path
+    d="M23 46V27H27.4L36.6 39.2V27H41V46H36.6L27.4 33.8V46H23Z"
+    fill="url(#nn-accent)"
+  />
+</svg>
