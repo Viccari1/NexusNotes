@@ -1,6 +1,5 @@
 import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import Logo from './../assets/react.svg';
 import { ChevronDown } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 
@@ -27,7 +26,7 @@ function Header() {
         <div className="container mx-auto flex items-center justify-between p-4 gap-4">
           <div className="flex items-center space-x-6">
             <Link to="/" className="flex items-center space-x-2 shrink-0">
-              <img src={Logo} alt="Logo" className="w-8 h-8" />
+              <img src="/favicon.svg" alt="Logo NexusNotes" className="w-8 h-8" />
               <h1 className="text-xl font-bold text-white">NexusNotes</h1>
             </Link>
 
